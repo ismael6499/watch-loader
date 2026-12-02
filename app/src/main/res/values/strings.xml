@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WatchLoader</string>
+    <string name="phone_subtitle">Wear OS Wi-Fi &amp; Bluetooth Installer</string>
+    <string name="menu_setup_guide">ADB Setup Guide</string>
+
+    <string name="cd_watch_icon">Watch icon</string>
+    <string name="cd_apk_icon">Package icon</string>
+    <string name="cd_status_icon">Status icon</string>
+    <string name="action_refresh">Refresh watch status</string>
+
+    <string name="watch_checking">Checking watch connection…</string>
+    <string name="watch_checking_detail">Looking for Wear OS nodes via Bluetooth</string>
+    <string name="watch_connected_title">Watch connected: %1$s</string>
+    <string name="watch_connected_detail">Wear OS app ready · SDK %1$d</string>
+    <string name="watch_app_missing_title">Watch connected, app missing</string>
+    <string name="watch_app_missing_detail">Install WatchLoader on %1$s to enable Wi-Fi &amp; Bluetooth sideloading.</string>
+    <string name="watch_disconnected_title">No watch connected</string>
+    <string name="watch_disconnected_detail">Keep Bluetooth on and ensure your Galaxy Watch / Wear OS device is nearby.</string>
+    <string name="watch_node_picker_hint">Connected watch (%1$d available · tap to switch)</string>
+
+    <string name="permission_checking">Checking watch install permission…</string>
+    <string name="permission_granted">Install permission granted</string>
+    <string name="permission_missing">Missing REQUEST_INSTALL_PACKAGES on watch</string>
+    <string name="permission_unknown">Install permission status unavailable</string>
+    <string name="secure_perm_checking">Checking remote control permission…</string>
+    <string name="secure_perm_granted">Remote Wi-Fi / ADB control granted</string>
+    <string name="secure_perm_missing">Missing WRITE_SECURE_SETTINGS on watch</string>
+    <string name="btn_open_adb_guide">View one-time ADB commands</string>
+
+    <string name="remote_watch_wifi_label">Watch Wi-Fi</string>
+    <string name="remote_wifi_connected_ip">Connected · IP: %1$s</string>
+    <string name="remote_wifi_auto_idle">Wi-Fi Auto (sleeping)</string>
+    <string name="remote_wifi_off_temp">Wi-Fi Off (restoring Auto in 4s)</string>
+    <string name="remote_wifi_connecting">Enabling / connecting Wi-Fi…</string>
+    <string name="remote_wifi_disconnected">Disconnected</string>
+    <string name="remote_adb_wifi_label">Watch ADB Wi-Fi</string>
+    <string name="remote_adb_on_endpoint">Ready at %1$s</string>
+    <string name="remote_adb_waiting_port">Enabled · discovering mDNS port…</string>
+    <string name="remote_adb_off">Disabled</string>
+    <string name="btn_open_watch_debugging">Open Wireless Debugging on watch</string>
+    <string name="toast_adb_connect_copied">adb connect command copied</string>
+    <string name="phone_adb_card_title">This Phone (ADB Wi-Fi)</string>
+    <string name="phone_secure_perm_missing">Missing WRITE_SECURE_SETTINGS on phone</string>
+    <string name="btn_open_phone_debugging">Open Wireless Debugging on phone</string>
+    <string name="setup_phone_section_title">Optional: enable phone ADB Wi-Fi toggle</string>
+    <string name="adb_phone_secure_cmd">adb shell pm grant com.nitsutech.watchloader android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="btn_copy_phone_perm_cmd">Copy phone command</string>
+
+    <string name="picker_empty_title">Send APK or Split Archive</string>
+    <string name="picker_empty_subtitle">Pick an .apk, .apks, or .zip file — or use Share -> WatchLoader from any app.</string>
+    <string name="btn_select_apk">Choose APK / APKS</string>
+    <string name="btn_change_file">Change</string>
+    <string name="btn_send_install">Send &amp; Install</string>
+    <string name="btn_sending">Sending…</string>
+    <string name="btn_cancel_transfer">Cancel transfer</string>
+    <string name="transport_wifi_fast">Wi-Fi (Fast)</string>
+    <string name="transport_bt_fallback">Bluetooth (Slow)</string>
+
+    <string name="package_meta_single">%1$s · v%2$s (%3$d) · Single APK</string>
+    <string name="package_meta_splits">%1$s · v%2$s (%3$d) · %4$d splits</string>
+    <string name="badge_new_install">New install on watch</string>
+    <string name="badge_update_install">Update on watch: v%1$s (%2$d) -> v%3$s (%4$d)</string>
+    <string name="badge_reinstall_same">Already installed on watch: v%1$s (%2$d)</string>
+    <string name="badge_downgrade_warn">Installed version on watch is newer: v%1$s (%2$d)</string>
+    <string name="badge_watch_perm_warn">Grant install permission on watch before sending.</string>
+
+    <string name="stage_preparing_wifi">Waking watch Wi-Fi…</string>
+    <string name="stage_opening_channel">Opening Bluetooth channel…</string>
+    <string name="stage_sending_file">Sending (%1$s / %2$s)</string>
+    <string name="stage_watch_receiving">Watch receiving package…</string>
+    <string name="stage_watch_installing">Preparing PackageInstaller on watch…</string>
+    <string name="stage_pending_user">Confirm installation on your watch</string>
+
+    <string name="history_section_title">Recent installations</string>
+    <string name="btn_clear_history">Clear</string>
+    <string name="history_empty">No transfers yet. Pick or share an APK to install it on your watch.</string>
+    <string name="history_item_subtitle">v%1$s · %2$s</string>
+    <string name="status_short_success">Installed</string>
+    <string name="status_short_failed">Failed</string>
+
+    <string name="setup_title">Initial Watch Setup</string>
+    <string name="setup_intro_title">One-time ADB permissions</string>
+    <string name="setup_steps_body">Run this one-time ADB command after installing WatchLoader on your watch so it can install APKs and toggle Wi-Fi / ADB Wi-Fi remotely from your phone:\n\n1. Enable Developer Options and Wireless Debugging on the watch.\n2. Connect from your PC with ADB.\n3. Run the command below — afterwards you can turn ADB off and manage everything from WatchLoader.</string>
+    <string name="adb_command_literal">adb shell appops set com.nitsutech.watchloader REQUEST_INSTALL_PACKAGES allow &amp;&amp; adb shell pm grant com.nitsutech.watchloader android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="btn_copy_command">Copy command</string>
+    <string name="btn_share">Share</string>
+    <string name="btn_verify_permission">Check watch permissions</string>
+    <string name="toast_command_copied">ADB command copied to clipboard</string>
+    <string name="toast_invalid_package">Could not read valid APK or APKS package from that file.</string>
+    <string name="toast_watch_not_ready">WatchLoader is not reachable on the watch yet.</string>
+    <string name="toast_watch_busy">Watch is currently busy with another installation.</string>
+    <string name="toast_history_cleared">History cleared</string>
+    <string name="dialog_select_watch_title">Choose target watch</string>
+
+    <string name="detail_title">Installation Details</string>
+    <string name="detail_version_format">Version %1$s (%2$d)</string>
+    <string name="detail_status_code">Status code: %1$d (%2$s)</string>
+    <string name="detail_no_message">No additional system message returned.</string>
+
+    <string name="status_desc_success">Installed successfully on watch and temporary files removed.</string>
+    <string name="status_desc_aborted">Installation was cancelled on the watch.</string>
+    <string name="status_desc_blocked">Blocked by device policy or Play Protect on the watch.</string>
+    <string name="status_desc_conflict">Package conflict — likely signed with a different key than the installed app, or version downgrade. Uninstall the existing app on the watch first.</string>
+    <string name="status_desc_incompatible">Package is incompatible with this watch (ABI, SDK version, or Wear OS requirements).</string>
+    <string name="status_desc_invalid">Invalid or corrupted APK / split archive.</string>
+    <string name="status_desc_storage">Not enough free storage space on the watch.</string>
+    <string name="status_desc_timeout">Installation timed out waiting for confirmation.</string>
+    <string name="status_desc_permission_denied">WatchLoader on the watch does not have REQUEST_INSTALL_PACKAGES granted yet.</string>
+    <string name="status_desc_no_compatible_apk">No APK or compatible splits found inside the archive for the watch ABI.</string>
+    <string name="status_desc_transfer_failed">Transfer failed or watch disconnected before finishing.</string>
+    <string name="status_desc_cancelled">Transfer cancelled and temporary files removed.</string>
+    <string name="status_desc_failure">Installation failed on the watch.</string>
+
+    <string name="notif_channel_transfer">Watch Transfers</string>
+    <string name="notif_sending_title">Sending to watch</string>
+    <string name="notif_sending_text">Transferring %1$s…</string>
+</resources>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WatchLoader</string>
+    <string name="cd_watch_logo">Ícono de WatchLoader</string>
+
+    <string name="wear_perm_missing_title">Falta permiso de instalación</string>
+    <string name="wear_perm_missing_body">Concedé el permiso una vez por ADB para instalar APKs por Bluetooth.</string>
+    <string name="wear_btn_adb_guide">Comando ADB</string>
+    <string name="wear_btn_open_debug">Depuración inalámbrica</string>
+    <string name="wear_btn_recheck">Comprobar de nuevo</string>
+    <string name="wear_btn_back">Volver</string>
+
+    <string name="wear_ready_title">Listo para APKs por Wi-Fi / BT</string>
+    <string name="wear_ready_subtitle">Enviá un .apk o .apks desde WatchLoader en tu celular.</string>
+    <string name="wear_net_info_wifi">Wi-Fi: %1$s</string>
+    <string name="wear_net_info_adb">ADB Wi-Fi: %1$s:%2$d</string>
+    <string name="wear_net_info_no_wifi">Wi-Fi desconectado (se activa al enviar)</string>
+    <string name="wear_net_info_secure_missing">El switch ADB remoto requiere WRITE_SECURE_SETTINGS</string>
+    <string name="wear_receiving_title">Recibiendo paquete…</string>
+    <string name="wear_receiving_detail">%1$s (%2$s / %3$s)</string>
+    <string name="wear_installing_title">Preparando instalación…</string>
+    <string name="wear_pending_user_title">Confirmación lista</string>
+    <string name="wear_pending_user_detail">Tocá abajo para aprobar la instalación de %1$s.</string>
+    <string name="wear_btn_confirm_install">Confirmar instalación</string>
+    <string name="wear_btn_cancel">Cancelar</string>
+
+    <string name="wear_last_success">Instalada: %1$s</string>
+    <string name="wear_last_failed">Error: %1$s</string>
+
+    <string name="wear_setup_title">Permiso único ADB</string>
+    <string name="wear_setup_desc">Ejecutá una vez desde tu PC con ADB activado:</string>
+    <string name="wear_adb_command_literal">adb shell appops set com.nitsutech.watchloader REQUEST_INSTALL_PACKAGES allow</string>
+
+    <string name="wear_notif_channel_transfer">Transferencias APK</string>
+    <string name="wear_notif_channel_confirm">Confirmar instalación</string>
+    <string name="wear_notif_receiving_title">Recibiendo APK</string>
+    <string name="wear_notif_receiving_text">Descargando desde el celular…</string>
+    <string name="wear_notif_confirm_title">Listo para instalar %1$s</string>
+    <string name="wear_notif_confirm_text">Tocá para confirmar la instalación en el reloj.</string>
+</resources>

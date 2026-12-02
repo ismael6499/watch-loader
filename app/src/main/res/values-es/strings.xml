@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WatchLoader</string>
+    <string name="phone_subtitle">Instalador Wear OS por Wi-Fi y Bluetooth</string>
+    <string name="menu_setup_guide">Guía ADB inicial</string>
+
+    <string name="cd_watch_icon">Ícono del reloj</string>
+    <string name="cd_apk_icon">Ícono de paquete</string>
+    <string name="cd_status_icon">Ícono de estado</string>
+    <string name="action_refresh">Actualizar estado del reloj</string>
+
+    <string name="watch_checking">Comprobando conexión con el reloj…</string>
+    <string name="watch_checking_detail">Buscando nodos Wear OS por Bluetooth</string>
+    <string name="watch_connected_title">Reloj conectado: %1$s</string>
+    <string name="watch_connected_detail">App del reloj lista · SDK %1$d</string>
+    <string name="watch_app_missing_title">Reloj conectado, falta la app</string>
+    <string name="watch_app_missing_detail">Instalá WatchLoader en %1$s para habilitar envíos por Wi-Fi y Bluetooth.</string>
+    <string name="watch_disconnected_title">Sin reloj conectado</string>
+    <string name="watch_disconnected_detail">Activá Bluetooth y verificá que tu Galaxy Watch / Wear OS esté cerca.</string>
+    <string name="watch_node_picker_hint">Reloj conectado (%1$d disponibles · tocá para cambiar)</string>
+
+    <string name="permission_checking">Comprobando permiso de instalación en el reloj…</string>
+    <string name="permission_granted">Permiso de instalación concedido</string>
+    <string name="permission_missing">Falta REQUEST_INSTALL_PACKAGES en el reloj</string>
+    <string name="permission_unknown">Estado del permiso no disponible</string>
+    <string name="secure_perm_checking">Comprobando permiso de control remoto…</string>
+    <string name="secure_perm_granted">Control remoto Wi-Fi / ADB concedido</string>
+    <string name="secure_perm_missing">Falta WRITE_SECURE_SETTINGS en el reloj</string>
+    <string name="btn_open_adb_guide">Ver comandos ADB iniciales</string>
+
+    <string name="remote_watch_wifi_label">Wi-Fi del reloj</string>
+    <string name="remote_wifi_connected_ip">Conectado · IP: %1$s</string>
+    <string name="remote_wifi_auto_idle">Wi-Fi Auto (en reposo)</string>
+    <string name="remote_wifi_off_temp">Wi-Fi apagado (vuelve a Auto en 4s)</string>
+    <string name="remote_wifi_connecting">Activando / conectando Wi-Fi…</string>
+    <string name="remote_wifi_disconnected">Desconectado</string>
+    <string name="remote_adb_wifi_label">ADB Wi-Fi del reloj</string>
+    <string name="remote_adb_on_endpoint">Listo en %1$s</string>
+    <string name="remote_adb_waiting_port">Activado · buscando puerto mDNS…</string>
+    <string name="remote_adb_off">Desactivado</string>
+    <string name="btn_open_watch_debugging">Abrir Depuración inalámbrica en reloj</string>
+    <string name="toast_adb_connect_copied">Comando adb connect copiado</string>
+    <string name="phone_adb_card_title">Este Celular (ADB Wi-Fi)</string>
+    <string name="phone_secure_perm_missing">Falta WRITE_SECURE_SETTINGS en el celular</string>
+    <string name="btn_open_phone_debugging">Abrir Depuración inalámbrica en celular</string>
+    <string name="setup_phone_section_title">Opcional: habilitar switch ADB Wi-Fi del celular</string>
+    <string name="adb_phone_secure_cmd">adb shell pm grant com.nitsutech.watchloader android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="btn_copy_phone_perm_cmd">Copiar comando del celular</string>
+
+    <string name="picker_empty_title">Enviar APK o Split APKs</string>
+    <string name="picker_empty_subtitle">Elegí un archivo .apk, .apks o .zip — o usá Compartir -> WatchLoader desde cualquier app.</string>
+    <string name="btn_select_apk">Elegir APK / APKS</string>
+    <string name="btn_change_file">Cambiar</string>
+    <string name="btn_send_install">Enviar e Instalar</string>
+    <string name="btn_sending">Enviando…</string>
+    <string name="btn_cancel_transfer">Cancelar envío</string>
+    <string name="transport_wifi_fast">Wi-Fi (Rápido)</string>
+    <string name="transport_bt_fallback">Bluetooth (Lento)</string>
+
+    <string name="package_meta_single">%1$s · v%2$s (%3$d) · APK único</string>
+    <string name="package_meta_splits">%1$s · v%2$s (%3$d) · %4$d splits</string>
+    <string name="badge_new_install">Instalación nueva en el reloj</string>
+    <string name="badge_update_install">Actualizar en el reloj: v%1$s (%2$d) -> v%3$s (%4$d)</string>
+    <string name="badge_reinstall_same">Ya instalada en el reloj: v%1$s (%2$d)</string>
+    <string name="badge_downgrade_warn">El reloj tiene una versión más nueva: v%1$s (%2$d)</string>
+    <string name="badge_watch_perm_warn">Concedé el permiso de instalación en el reloj antes de enviar.</string>
+
+    <string name="stage_preparing_wifi">Activando Wi-Fi en el reloj…</string>
+    <string name="stage_opening_channel">Abriendo canal Bluetooth…</string>
+    <string name="stage_sending_file">Enviando (%1$s / %2$s)</string>
+    <string name="stage_watch_receiving">El reloj está recibiendo el paquete…</string>
+    <string name="stage_watch_installing">Preparando PackageInstaller en el reloj…</string>
+    <string name="stage_pending_user">Confirmá la instalación en la pantalla del reloj</string>
+
+    <string name="history_section_title">Instalaciones recientes</string>
+    <string name="btn_clear_history">Limpiar</string>
+    <string name="history_empty">Todavía no hay envíos. Elegí o compartí un APK para instalarlo en tu reloj.</string>
+    <string name="history_item_subtitle">v%1$s · %2$s</string>
+    <string name="status_short_success">Instalada</string>
+    <string name="status_short_failed">Error</string>
+
+    <string name="setup_title">Configuración inicial del reloj</string>
+    <string name="setup_intro_title">Permisos únicos por ADB</string>
+    <string name="setup_steps_body">Ejecutá este comando ADB una sola vez luego de instalar WatchLoader en tu reloj para habilitar instalaciones de APKs y el control remoto de Wi-Fi / ADB Wi-Fi desde el celular:\n\n1. Activá Opciones de desarrollador y Depuración inalámbrica en el reloj.\n2. Conectate desde tu PC por ADB.\n3. Ejecutá el comando de abajo — después podés apagar ADB y controlar todo desde WatchLoader.</string>
+    <string name="adb_command_literal">adb shell appops set com.nitsutech.watchloader REQUEST_INSTALL_PACKAGES allow &amp;&amp; adb shell pm grant com.nitsutech.watchloader android.permission.WRITE_SECURE_SETTINGS</string>
+    <string name="btn_copy_command">Copiar comando</string>
+    <string name="btn_share">Compartir</string>
+    <string name="btn_verify_permission">Comprobar permisos</string>
+    <string name="toast_command_copied">Comando ADB copiado al portapapeles</string>
+    <string name="toast_invalid_package">No se pudo leer un APK o paquete APKS válido desde ese archivo.</string>
+    <string name="toast_watch_not_ready">WatchLoader todavía no responde en el reloj.</string>
+    <string name="toast_watch_busy">El reloj ya está procesando otra instalación.</string>
+    <string name="toast_history_cleared">Historial limpiado</string>
+    <string name="dialog_select_watch_title">Elegir reloj de destino</string>
+
+    <string name="detail_title">Detalle de instalación</string>
+    <string name="detail_version_format">Versión %1$s (%2$d)</string>
+    <string name="detail_status_code">Código de estado: %1$d (%2$s)</string>
+    <string name="detail_no_message">El sistema no devolvió un mensaje adicional.</string>
+
+    <string name="status_desc_success">Instalada correctamente en el reloj y archivos temporales eliminados.</string>
+    <string name="status_desc_aborted">La instalación fue cancelada en el reloj.</string>
+    <string name="status_desc_blocked">Bloqueada por políticas del dispositivo o Play Protect en el reloj.</string>
+    <string name="status_desc_conflict">Conflicto de paquete — probablemente está firmado con otra clave distinta a la app ya instalada, o es una versión anterior. Desinstalá la app previa en el reloj primero.</string>
+    <string name="status_desc_incompatible">El paquete es incompatible con este reloj (ABI, SDK mínimo o requisitos Wear OS).</string>
+    <string name="status_desc_invalid">APK o archivo de splits inválido o corrupto.</string>
+    <string name="status_desc_storage">No hay suficiente espacio libre en el reloj.</string>
+    <string name="status_desc_timeout">Se agotó el tiempo esperando confirmación en el reloj.</string>
+    <string name="status_desc_permission_denied">WatchLoader en el reloj todavía no tiene concedido REQUEST_INSTALL_PACKAGES.</string>
+    <string name="status_desc_no_compatible_apk">No se encontraron APKs o splits compatibles con la arquitectura del reloj.</string>
+    <string name="status_desc_transfer_failed">Falló la transferencia o el reloj se desconectó antes de terminar.</string>
+    <string name="status_desc_cancelled">Transferencia cancelada y archivos temporales eliminados.</string>
+    <string name="status_desc_failure">La instalación falló en el reloj.</string>
+
+    <string name="notif_channel_transfer">Transferencias al reloj</string>
+    <string name="notif_sending_title">Enviando al reloj</string>
+    <string name="notif_sending_text">Transfiriendo %1$s…</string>
+</resources>

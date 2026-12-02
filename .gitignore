@@ -1,0 +1,19 @@
+# Gradle / Android
+.gradle/
+build/
+*/build/
+local.properties
+*.iml
+.idea/
+captures/
+.cxx/
+
+# Local signing material
+signing/
+*.jks
+*.keystore
+keystore.properties
+
+# OS / Misc
+.DS_Store
+Thumbs.db

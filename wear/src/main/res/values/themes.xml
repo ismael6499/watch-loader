@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.WatchLoader.Wear" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/oled_black</item>
+        <item name="android:colorBackground">@color/oled_black</item>
+        <item name="colorPrimary">@color/wear_primary</item>
+        <item name="colorAccent">@color/wear_primary</item>
+        <item name="android:textColorPrimary">@color/wear_text_primary</item>
+        <item name="android:textColorSecondary">@color/wear_text_secondary</item>
+    </style>
+</resources>

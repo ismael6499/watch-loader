@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/oled_black"
+    android:fillViewport="true"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="20dp"
+        android:paddingTop="24dp"
+        android:paddingBottom="28dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/wear_setup_title"
+            android:textColor="@color/wear_primary"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:gravity="center"
+            android:text="@string/wear_setup_desc"
+            android:textColor="@color/wear_text_secondary"
+            android:textSize="11sp" />
+
+        <TextView
+            android:id="@+id/textWatchAdbCmd"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_wear_card"
+            android:fontFamily="monospace"
+            android:padding="10dp"
+            android:text="@string/wear_adb_command_literal"
+            android:textColor="@color/wear_text_primary"
+            android:textSize="10sp" />
+
+        <Button
+            android:id="@+id/btnSetupOpenDebug"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginTop="10dp"
+            android:background="@drawable/bg_wear_button_primary"
+            android:text="@string/wear_btn_open_debug"
+            android:textAllCaps="false"
+            android:textColor="@color/wear_on_primary"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <Button
+            android:id="@+id/btnSetupRecheck"
+            android:layout_width="match_parent"
+            android:layout_height="36dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_wear_button_secondary"
+            android:text="@string/wear_btn_recheck"
+            android:textAllCaps="false"
+            android:textColor="@color/wear_text_primary"
+            android:textSize="12sp" />
+
+        <Button
+            android:id="@+id/btnSetupBack"
+            android:layout_width="match_parent"
+            android:layout_height="34dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_wear_button_secondary"
+            android:text="@string/wear_btn_back"
+            android:textAllCaps="false"
+            android:textColor="@color/wear_text_primary"
+            android:textSize="11sp" />
+    </LinearLayout>
+</ScrollView>

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="oled_black">#000000</color>
+    <color name="oled_surface">#161920</color>
+    <color name="oled_surface_elevated">#1F242E</color>
+    <color name="wear_primary">#7CC4FF</color>
+    <color name="wear_on_primary">#002A4A</color>
+    <color name="wear_success">#7BDC93</color>
+    <color name="wear_warning">#F6C270</color>
+    <color name="wear_error">#F28B82</color>
+    <color name="wear_text_primary">#F1F3F4</color>
+    <color name="wear_text_secondary">#B0B7C3</color>
+    <color name="ic_launcher_bg">#0F294A</color>
+</resources>

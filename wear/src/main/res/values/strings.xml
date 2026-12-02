@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">WatchLoader</string>
+    <string name="cd_watch_logo">WatchLoader icon</string>
+
+    <string name="wear_perm_missing_title">Install permission required</string>
+    <string name="wear_perm_missing_body">Grant install permission once via ADB to sideload APKs over Bluetooth.</string>
+    <string name="wear_btn_adb_guide">ADB Command</string>
+    <string name="wear_btn_open_debug">Wireless Debugging</string>
+    <string name="wear_btn_recheck">Check again</string>
+    <string name="wear_btn_back">Back</string>
+
+    <string name="wear_ready_title">Ready for Wi-Fi / BT APKs</string>
+    <string name="wear_ready_subtitle">Send an .apk or .apks from WatchLoader on your phone.</string>
+    <string name="wear_net_info_wifi">Wi-Fi: %1$s</string>
+    <string name="wear_net_info_adb">ADB Wi-Fi: %1$s:%2$d</string>
+    <string name="wear_net_info_no_wifi">Wi-Fi disconnected (wakes on upload)</string>
+    <string name="wear_net_info_secure_missing">Remote ADB switch needs WRITE_SECURE_SETTINGS</string>
+    <string name="wear_receiving_title">Receiving package…</string>
+    <string name="wear_receiving_detail">%1$s (%2$s / %3$s)</string>
+    <string name="wear_installing_title">Preparing install…</string>
+    <string name="wear_pending_user_title">Confirmation ready</string>
+    <string name="wear_pending_user_detail">Tap below to approve installation of %1$s.</string>
+    <string name="wear_btn_confirm_install">Confirm Install</string>
+    <string name="wear_btn_cancel">Cancel</string>
+
+    <string name="wear_last_success">Installed: %1$s</string>
+    <string name="wear_last_failed">Failed: %1$s</string>
+
+    <string name="wear_setup_title">One-time ADB Setup</string>
+    <string name="wear_setup_desc">Run once from your PC with ADB enabled:</string>
+    <string name="wear_adb_command_literal">adb shell appops set com.nitsutech.watchloader REQUEST_INSTALL_PACKAGES allow</string>
+
+    <string name="wear_notif_channel_transfer">APK Transfers</string>
+    <string name="wear_notif_channel_confirm">Install Prompts</string>
+    <string name="wear_notif_receiving_title">Receiving APK</string>
+    <string name="wear_notif_receiving_text">Downloading from phone…</string>
+    <string name="wear_notif_confirm_title">Ready to install %1$s</string>
+    <string name="wear_notif_confirm_text">Tap to confirm installation on your watch.</string>
+</resources>

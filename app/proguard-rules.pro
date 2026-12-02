@@ -1,0 +1,1 @@
+# Keep Wearable classes
