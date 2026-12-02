@@ -10,7 +10,7 @@
     <string name="wear_btn_recheck">Check again</string>
     <string name="wear_btn_back">Back</string>
 
-    <string name="wear_ready_title">Ready for Wi-Fi / BT APKs</string>
+    <string name="wear_ready_title">Ready to receive APKs</string>
     <string name="wear_ready_subtitle">Send an .apk or .apks from WatchLoader on your phone.</string>
     <string name="wear_net_info_wifi">Wi-Fi: %1$s</string>
     <string name="wear_net_info_adb">ADB Wi-Fi: %1$s:%2$d</string>
@@ -37,4 +37,7 @@
     <string name="wear_notif_receiving_text">Downloading from phone…</string>
     <string name="wear_notif_confirm_title">Ready to install %1$s</string>
     <string name="wear_notif_confirm_text">Tap to confirm installation on your watch.</string>
+    <string name="wear_notif_keepalive_title">Watch Wi-Fi / ADB active</string>
+    <string name="wear_notif_keepalive_text">Keeping Wi-Fi awake for transfers or ADB.</string>
+    <string name="wear_btn_stop_wifi">Stop</string>
 </resources>

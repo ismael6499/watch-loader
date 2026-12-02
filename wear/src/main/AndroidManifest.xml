@@ -68,6 +68,11 @@
             android:exported="false"
             android:foregroundServiceType="dataSync" />
 
+        <service
+            android:name=".wearable.WatchWifiKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
+
         <receiver
             android:name=".installer.InstallResultReceiver"
             android:exported="false" />

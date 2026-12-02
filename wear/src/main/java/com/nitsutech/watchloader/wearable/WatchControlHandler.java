@@ -83,6 +83,10 @@ public final class WatchControlHandler {
 
         switch (command) {
             case WatchProtocol.CMD_ENABLE_WIFI: {
+                try {
+                    WatchWifiKeepAliveService.start(context);
+                } catch (Exception ignored) {
+                }
                 String ip = WatchWifiHelper.setPersistentWifiActive(context, true);
                 boolean ok = !ip.isEmpty();
                 return new WatchControlResult(
@@ -92,6 +96,7 @@ public final class WatchControlHandler {
             }
 
             case WatchProtocol.CMD_DISABLE_WIFI:
+                WatchWifiKeepAliveService.stop(context);
                 WatchWifiHelper.setPersistentWifiActive(context, false);
                 return new WatchControlResult(true, "", buildStatus(context, targetPkg, false));
 
@@ -134,8 +139,13 @@ public final class WatchControlHandler {
             ContentResolver cr = context.getContentResolver();
             if (enable) {
                 WatchWifiHelper.clearCachedAdbPort();
+                try {
+                    WatchWifiKeepAliveService.start(context);
+                } catch (Exception ignored) {
+                }
                 String wifiIp = WatchWifiHelper.setPersistentWifiActive(context, true);
                 if (wifiIp.isEmpty()) {
+                    WatchWifiKeepAliveService.stop(context);
                     return new WatchControlResult(
                             false,
                             "Watch Wi-Fi could not connect yet. Wait a few seconds and retry.",
@@ -153,7 +163,9 @@ public final class WatchControlHandler {
                 WatchWifiHelper.discoverAdbWifiPort(context, wifiIp, 3500L);
             } else {
                 Settings.Global.putInt(cr, "adb_wifi_enabled", 0);
+                Settings.Global.putInt(cr, Settings.Global.ADB_ENABLED, 0);
                 WatchWifiHelper.clearCachedAdbPort();
+                WatchWifiKeepAliveService.stop(context);
                 WatchWifiHelper.setPersistentWifiActive(context, false);
             }
             return new WatchControlResult(true, "", buildStatus(context, targetPkg, enable));

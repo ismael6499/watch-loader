@@ -86,6 +86,9 @@ public final class WatchWifiHelper {
     }
 
     public static String resolveActiveWifiIpv4(Context context) {
+        if (!isWifiEnabled(context)) {
+            return "";
+        }
         ConnectivityManager cm = context.getSystemService(ConnectivityManager.class);
         if (cm != null) {
             Network[] networks = cm.getAllNetworks();
@@ -143,6 +146,12 @@ public final class WatchWifiHelper {
      */
     public static WifiLease acquireWifiLease(Context context, long timeoutMs) {
         Context appCtx = context.getApplicationContext();
+        if (hasWriteSecureSettings(appCtx) && !isWifiEnabled(appCtx)) {
+            try {
+                Settings.Global.putInt(appCtx.getContentResolver(), "wifi_on", 1);
+            } catch (Exception ignored) {
+            }
+        }
 
         ConnectivityManager cm = appCtx.getSystemService(ConnectivityManager.class);
         if (cm == null) {
@@ -165,6 +174,7 @@ public final class WatchWifiHelper {
 
         NetworkRequest request = new NetworkRequest.Builder()
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 .build();
 
         ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
@@ -212,6 +222,47 @@ public final class WatchWifiHelper {
             return null;
         }
         return new WifiLease(cm, callback, wifiLock, resolvedIp.get());
+    }
+
+    /**
+     * Registers a non-blocking persistent Wi-Fi request that stays active until released.
+     */
+    public static WifiLease holdWifiNetworkAsync(Context context) {
+        Context appCtx = context.getApplicationContext();
+        if (hasWriteSecureSettings(appCtx) && !isWifiEnabled(appCtx)) {
+            try {
+                Settings.Global.putInt(appCtx.getContentResolver(), "wifi_on", 1);
+            } catch (Exception ignored) {
+            }
+        }
+        ConnectivityManager cm = appCtx.getSystemService(ConnectivityManager.class);
+        if (cm == null) {
+            return null;
+        }
+        WifiManager wm = appCtx.getSystemService(WifiManager.class);
+        WifiManager.WifiLock wifiLock = null;
+        if (wm != null) {
+            int lockMode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+                    ? WifiManager.WIFI_MODE_FULL_LOW_LATENCY
+                    : WifiManager.WIFI_MODE_FULL_HIGH_PERF;
+            wifiLock = wm.createWifiLock(lockMode, "WatchLoader:WifiKeepAlive");
+            wifiLock.setReferenceCounted(false);
+            wifiLock.acquire();
+        }
+        NetworkRequest request = new NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .build();
+        ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback();
+        try {
+            cm.requestNetwork(request, callback);
+            return new WifiLease(cm, callback, wifiLock, resolveActiveWifiIpv4(appCtx));
+        } catch (Exception e) {
+            if (wifiLock != null && wifiLock.isHeld()) {
+                wifiLock.release();
+            }
+            return null;
+        }
     }
 
     public static synchronized String setPersistentWifiActive(Context context, boolean enable) {
