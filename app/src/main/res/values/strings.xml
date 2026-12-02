@@ -31,8 +31,11 @@
     <string name="remote_watch_wifi_label">Watch Wi-Fi</string>
     <string name="remote_wifi_connected_ip">Connected · IP: %1$s</string>
     <string name="remote_wifi_auto_idle">Wi-Fi Auto (sleeping)</string>
-    <string name="remote_wifi_off_temp">Wi-Fi Off (restoring Auto in 4s)</string>
+    <string name="remote_wifi_off_temp">Wi-Fi Off</string>
     <string name="remote_wifi_connecting">Enabling / connecting Wi-Fi…</string>
+    <string name="btn_wake_watch_wifi">Wake Wi-Fi</string>
+    <string name="btn_release_watch_wifi">Release</string>
+    <string name="btn_open_watch_wifi_settings">Settings</string>
     <string name="remote_wifi_disconnected">Disconnected</string>
     <string name="remote_adb_wifi_label">Watch ADB Wi-Fi</string>
     <string name="remote_adb_on_endpoint">Ready at %1$s</string>

@@ -93,11 +93,6 @@ public final class WatchControlHandler {
 
             case WatchProtocol.CMD_DISABLE_WIFI:
                 WatchWifiHelper.setPersistentWifiActive(context, false);
-                try {
-                    Thread.sleep(600L);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                }
                 return new WatchControlResult(true, "", buildStatus(context, targetPkg, false));
 
             case WatchProtocol.CMD_ENABLE_ADB_WIFI:

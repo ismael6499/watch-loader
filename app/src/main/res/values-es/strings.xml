@@ -31,8 +31,11 @@
     <string name="remote_watch_wifi_label">Wi-Fi del reloj</string>
     <string name="remote_wifi_connected_ip">Conectado · IP: %1$s</string>
     <string name="remote_wifi_auto_idle">Wi-Fi Auto (en reposo)</string>
-    <string name="remote_wifi_off_temp">Wi-Fi apagado (vuelve a Auto en 4s)</string>
+    <string name="remote_wifi_off_temp">Wi-Fi apagado</string>
     <string name="remote_wifi_connecting">Activando / conectando Wi-Fi…</string>
+    <string name="btn_wake_watch_wifi">Activar Wi-Fi</string>
+    <string name="btn_release_watch_wifi">Soltar</string>
+    <string name="btn_open_watch_wifi_settings">Ajustes</string>
     <string name="remote_wifi_disconnected">Desconectado</string>
     <string name="remote_adb_wifi_label">ADB Wi-Fi del reloj</string>
     <string name="remote_adb_on_endpoint">Listo en %1$s</string>

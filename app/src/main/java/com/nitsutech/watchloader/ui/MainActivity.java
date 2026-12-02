@@ -167,11 +167,11 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
             }
         });
 
-        binding.dashboard.switchWatchWifi.setOnCheckedChangeListener((buttonView, isChecked) -> {
-            if (updatingRemoteSwitches) {
-                return;
-            }
-            sendRemoteControl(isChecked ? WatchProtocol.CMD_ENABLE_WIFI : WatchProtocol.CMD_DISABLE_WIFI);
+        binding.dashboard.btnWatchWifiAction.setOnClickListener(v -> {
+            boolean connected = watchSnapshot != null
+                    && watchSnapshot.watchStatus != null
+                    && watchSnapshot.watchStatus.wifiConnected;
+            sendRemoteControl(connected ? WatchProtocol.CMD_DISABLE_WIFI : WatchProtocol.CMD_ENABLE_WIFI);
         });
 
         binding.dashboard.switchAdbWifi.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -190,6 +190,8 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
 
         binding.dashboard.btnOpenWatchDebugging.setOnClickListener(
                 v -> sendRemoteControl(WatchProtocol.CMD_OPEN_WIRELESS_DEBUGGING));
+        binding.dashboard.btnOpenWatchWifiSettings.setOnClickListener(
+                v -> sendRemoteControl(WatchProtocol.CMD_OPEN_WIFI_SETTINGS));
 
         binding.dashboard.chipPhoneSecurePerm.setOnClickListener(v -> pushScreen(Screen.SETUP_GUIDE));
         binding.dashboard.switchPhoneAdbWifi.setOnCheckedChangeListener((buttonView, isChecked) -> {
@@ -383,7 +385,7 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
         String nodeId = watchSnapshot.selectedNode.getId();
         String targetPkg = stagedPackage != null ? stagedPackage.metadata.packageName : "";
 
-        binding.dashboard.switchWatchWifi.setEnabled(false);
+        binding.dashboard.btnWatchWifiAction.setEnabled(false);
         binding.dashboard.switchAdbWifi.setEnabled(false);
 
         if (WatchProtocol.CMD_ENABLE_ADB_WIFI.equals(command) || WatchProtocol.CMD_DISABLE_ADB_WIFI.equals(command)) {
@@ -396,7 +398,7 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
             WatchControlResult result =
                     PhoneWearBridge.sendControlCommand(this, nodeId, command, targetPkg);
             runOnUiThread(() -> {
-                binding.dashboard.switchWatchWifi.setEnabled(true);
+                binding.dashboard.btnWatchWifiAction.setEnabled(true);
                 binding.dashboard.switchAdbWifi.setEnabled(true);
                 if (result.status != null && watchSnapshot != null) {
                     watchSnapshot = new PhoneWearBridge.WatchSnapshot(
@@ -410,9 +412,8 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
                     if (result.status != null && result.status.adbWifiPort <= 0) {
                         mainHandler.postDelayed(this::refreshWatchStatus, 2500L);
                     }
-                } else if (WatchProtocol.CMD_DISABLE_WIFI.equals(command)
-                        || WatchProtocol.CMD_DISABLE_ADB_WIFI.equals(command)) {
-                    mainHandler.postDelayed(this::refreshWatchStatus, 4500L);
+                } else if (WatchProtocol.CMD_DISABLE_ADB_WIFI.equals(command)) {
+                    mainHandler.postDelayed(this::refreshWatchStatus, 1500L);
                 }
                 renderWatchStatus();
                 if (!result.success && !result.errorMessage.isEmpty()) {
@@ -511,13 +512,14 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
 
         updatingRemoteSwitches = true;
         try {
-            binding.dashboard.switchWatchWifi.setChecked(status.wifiConnected);
             binding.dashboard.switchAdbWifi.setChecked(status.adbWifiEnabled);
         } finally {
             updatingRemoteSwitches = false;
         }
 
-        binding.dashboard.switchWatchWifi.setEnabled(status.hasWriteSecureSettings);
+        binding.dashboard.btnWatchWifiAction.setEnabled(true);
+        binding.dashboard.btnWatchWifiAction.setText(
+                status.wifiConnected ? R.string.btn_release_watch_wifi : R.string.btn_wake_watch_wifi);
         binding.dashboard.switchAdbWifi.setEnabled(status.hasWriteSecureSettings);
 
         if (status.wifiConnected && !status.wifiIp.isEmpty()) {

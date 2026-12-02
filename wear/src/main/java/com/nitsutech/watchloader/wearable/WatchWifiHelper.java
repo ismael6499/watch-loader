@@ -26,9 +26,6 @@ import java.net.NetworkInterface;
 import java.util.Collections;
 import java.util.Enumeration;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.Executors;
-import java.util.concurrent.ScheduledExecutorService;
-import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
@@ -39,12 +36,8 @@ import java.util.concurrent.atomic.AtomicReference;
  */
 public final class WatchWifiHelper {
 
-    private static final long WIFI_AUTO_RESTORE_DELAY_MS = 4000L;
     private static final AtomicInteger CACHED_ADB_PORT = new AtomicInteger(-1);
-    private static final ScheduledExecutorService WIFI_RESET_EXECUTOR =
-            Executors.newSingleThreadScheduledExecutor();
     private static WifiLease activePersistentLease;
-    private static ScheduledFuture<?> pendingAutoRestoreTask;
 
     private WatchWifiHelper() {
     }
@@ -150,13 +143,6 @@ public final class WatchWifiHelper {
      */
     public static WifiLease acquireWifiLease(Context context, long timeoutMs) {
         Context appCtx = context.getApplicationContext();
-        cancelPendingAutoRestore();
-        if (hasWriteSecureSettings(appCtx) && !isWifiEnabled(appCtx)) {
-            try {
-                Settings.Global.putInt(appCtx.getContentResolver(), "wifi_on", 1);
-            } catch (Exception ignored) {
-            }
-        }
 
         ConnectivityManager cm = appCtx.getSystemService(ConnectivityManager.class);
         if (cm == null) {
@@ -228,23 +214,9 @@ public final class WatchWifiHelper {
         return new WifiLease(cm, callback, wifiLock, resolvedIp.get());
     }
 
-    private static synchronized void cancelPendingAutoRestore() {
-        if (pendingAutoRestoreTask != null) {
-            pendingAutoRestoreTask.cancel(false);
-            pendingAutoRestoreTask = null;
-        }
-    }
-
     public static synchronized String setPersistentWifiActive(Context context, boolean enable) {
         Context appCtx = context.getApplicationContext();
         if (enable) {
-            cancelPendingAutoRestore();
-            if (hasWriteSecureSettings(appCtx)) {
-                try {
-                    Settings.Global.putInt(appCtx.getContentResolver(), "wifi_on", 1);
-                } catch (Exception ignored) {
-                }
-            }
             String currentIp = resolveActiveWifiIpv4(appCtx);
             if (activePersistentLease == null || currentIp.isEmpty()) {
                 if (activePersistentLease != null) {
@@ -258,22 +230,9 @@ public final class WatchWifiHelper {
             }
             return resolveActiveWifiIpv4(appCtx);
         } else {
-            cancelPendingAutoRestore();
             if (activePersistentLease != null) {
                 activePersistentLease.release();
                 activePersistentLease = null;
-            }
-            if (hasWriteSecureSettings(appCtx)) {
-                try {
-                    Settings.Global.putInt(appCtx.getContentResolver(), "wifi_on", 0);
-                } catch (Exception ignored) {
-                }
-                pendingAutoRestoreTask = WIFI_RESET_EXECUTOR.schedule(() -> {
-                    try {
-                        Settings.Global.putInt(appCtx.getContentResolver(), "wifi_on", 1);
-                    } catch (Exception ignored) {
-                    }
-                }, WIFI_AUTO_RESTORE_DELAY_MS, TimeUnit.MILLISECONDS);
             }
             return "";
         }
