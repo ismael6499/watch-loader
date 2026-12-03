@@ -41,6 +41,10 @@
     <string name="remote_adb_on_endpoint">Listo en %1$s</string>
     <string name="remote_adb_waiting_port">Activado · buscando puerto mDNS…</string>
     <string name="remote_adb_off">Desactivado</string>
+    <string name="remote_adb_waking_wifi">Activando Wi-Fi del reloj (intento %1$d/%2$d)…</string>
+    <string name="remote_adb_enabling">Activando ADB Wi-Fi…</string>
+    <string name="remote_adb_retry_failed">El Wi-Fi del reloj no conectó a tiempo. Reintentá en unos segundos.</string>
+    <string name="btn_cancel_adb_enable">Cancelar</string>
     <string name="btn_open_watch_debugging">Abrir Depuración inalámbrica en reloj</string>
     <string name="toast_adb_connect_copied">Comando adb connect copiado</string>
     <string name="phone_adb_card_title">Este Celular (ADB Wi-Fi)</string>

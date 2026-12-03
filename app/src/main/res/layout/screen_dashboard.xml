@@ -158,11 +158,19 @@
                                 </LinearLayout>
 
                                 <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnWatchWifiAction"
-                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:id="@+id/btnWatchWifiWake"
+                                    style="@style/Widget.Material3.Button.TonalButton"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
                                     android:text="@string/btn_wake_watch_wifi" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnWatchWifiRelease"
+                                    style="@style/Widget.Material3.Button.OutlinedButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="6dp"
+                                    android:text="@string/btn_release_watch_wifi" />
                             </LinearLayout>
 
                             <LinearLayout
@@ -198,6 +206,30 @@
                                     android:id="@+id/switchAdbWifi"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content" />
+                            </LinearLayout>
+
+                            <LinearLayout
+                                android:id="@+id/layoutAdbRetryProgress"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="6dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal"
+                                android:visibility="gone">
+
+                                <com.google.android.material.progressindicator.LinearProgressIndicator
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:indeterminate="true" />
+
+                                <com.google.android.material.button.MaterialButton
+                                    android:id="@+id/btnCancelAdbEnable"
+                                    style="@style/Widget.Material3.Button.TextButton"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginStart="8dp"
+                                    android:text="@string/btn_cancel_adb_enable" />
                             </LinearLayout>
 
                             <LinearLayout

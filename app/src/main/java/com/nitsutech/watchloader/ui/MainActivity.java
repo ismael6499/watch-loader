@@ -83,6 +83,8 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
     private InstallResult selectedDetailItem;
     private boolean updatingRemoteSwitches = false;
     private boolean updatingPhoneSwitch = false;
+    private volatile boolean adbEnableFlowActive = false;
+    private volatile boolean adbEnableCancelled = false;
 
     private final ActivityResultLauncher<String[]> openDocumentLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
@@ -155,8 +157,14 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
             return false;
         });
 
-        binding.dashboard.swipeRefresh.setOnRefreshListener(this::refreshWatchStatus);
-        binding.dashboard.btnRefreshWatch.setOnClickListener(v -> refreshWatchStatus());
+        binding.dashboard.swipeRefresh.setOnRefreshListener(() -> {
+            nsdDiscovery.refresh();
+            refreshWatchStatus();
+        });
+        binding.dashboard.btnRefreshWatch.setOnClickListener(v -> {
+            nsdDiscovery.refresh();
+            refreshWatchStatus();
+        });
         binding.dashboard.btnOpenSetupGuide.setOnClickListener(v -> pushScreen(Screen.SETUP_GUIDE));
         binding.dashboard.chipPermissionStatus.setOnClickListener(v -> pushScreen(Screen.SETUP_GUIDE));
         binding.dashboard.chipSecurePermission.setOnClickListener(v -> pushScreen(Screen.SETUP_GUIDE));
@@ -167,19 +175,23 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
             }
         });
 
-        binding.dashboard.btnWatchWifiAction.setOnClickListener(v -> {
-            boolean connected = watchSnapshot != null
-                    && watchSnapshot.watchStatus != null
-                    && watchSnapshot.watchStatus.wifiConnected;
-            sendRemoteControl(connected ? WatchProtocol.CMD_DISABLE_WIFI : WatchProtocol.CMD_ENABLE_WIFI);
-        });
+        binding.dashboard.btnWatchWifiWake.setOnClickListener(
+                v -> sendRemoteControl(WatchProtocol.CMD_ENABLE_WIFI));
+        binding.dashboard.btnWatchWifiRelease.setOnClickListener(
+                v -> sendRemoteControl(WatchProtocol.CMD_DISABLE_WIFI));
 
         binding.dashboard.switchAdbWifi.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (updatingRemoteSwitches) {
                 return;
             }
-            sendRemoteControl(isChecked ? WatchProtocol.CMD_ENABLE_ADB_WIFI : WatchProtocol.CMD_DISABLE_ADB_WIFI);
+            if (isChecked) {
+                startEnableWatchAdbFlow();
+            } else {
+                cancelEnableWatchAdbFlow(false);
+                sendRemoteControl(WatchProtocol.CMD_DISABLE_ADB_WIFI);
+            }
         });
+        binding.dashboard.btnCancelAdbEnable.setOnClickListener(v -> cancelEnableWatchAdbFlow(true));
 
         binding.dashboard.btnCopyAdbConnect.setOnClickListener(v -> {
             CharSequence cmd = binding.dashboard.textAdbConnectCmd.getText();
@@ -376,6 +388,140 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
         });
     }
 
+    private void startEnableWatchAdbFlow() {
+        if (watchSnapshot == null || watchSnapshot.selectedNode == null || !watchSnapshot.watchAppInstalled) {
+            Toast.makeText(this, R.string.toast_watch_not_ready, Toast.LENGTH_SHORT).show();
+            renderWatchStatus();
+            return;
+        }
+        adbEnableFlowActive = true;
+        adbEnableCancelled = false;
+        binding.dashboard.layoutAdbRetryProgress.setVisibility(View.VISIBLE);
+        binding.dashboard.switchAdbWifi.setEnabled(false);
+        binding.dashboard.btnWatchWifiWake.setEnabled(false);
+        binding.dashboard.btnWatchWifiRelease.setEnabled(false);
+        attemptWakeWifiThenEnableAdb(1, 4);
+    }
+
+    private void attemptWakeWifiThenEnableAdb(int attempt, int maxAttempts) {
+        if (adbEnableCancelled || !adbEnableFlowActive) {
+            return;
+        }
+        if (watchSnapshot == null || watchSnapshot.selectedNode == null) {
+            finishEnableWatchAdbFlow(false, getString(R.string.toast_watch_not_ready));
+            return;
+        }
+        String nodeId = watchSnapshot.selectedNode.getId();
+        String targetPkg = stagedPackage != null ? stagedPackage.metadata.packageName : "";
+
+        binding.dashboard.textWatchAdbEndpoint.setText(
+                getString(R.string.remote_adb_waking_wifi, attempt, maxAttempts));
+
+        ioExecutor.execute(() -> {
+            if (adbEnableCancelled) {
+                return;
+            }
+            WatchControlResult wifiRes = PhoneWearBridge.sendControlCommand(
+                    this, nodeId, WatchProtocol.CMD_ENABLE_WIFI, targetPkg);
+            if (adbEnableCancelled) {
+                return;
+            }
+            boolean wifiReady = wifiRes.status != null
+                    && wifiRes.status.wifiConnected
+                    && !wifiRes.status.wifiIp.isEmpty();
+
+            if (!wifiReady) {
+                if (attempt < maxAttempts) {
+                    runOnUiThread(() -> {
+                        if (!adbEnableCancelled && adbEnableFlowActive) {
+                            mainHandler.postDelayed(
+                                    () -> attemptWakeWifiThenEnableAdb(attempt + 1, maxAttempts),
+                                    3000L);
+                        }
+                    });
+                } else {
+                    runOnUiThread(() -> finishEnableWatchAdbFlow(
+                            false, getString(R.string.remote_adb_retry_failed)));
+                }
+                return;
+            }
+
+            runOnUiThread(() -> {
+                if (!adbEnableCancelled) {
+                    binding.dashboard.textWatchAdbEndpoint.setText(R.string.remote_adb_enabling);
+                }
+            });
+
+            nsdDiscovery.clearHost(wifiRes.status.wifiIp);
+            WatchControlResult adbRes = PhoneWearBridge.sendControlCommand(
+                    this, nodeId, WatchProtocol.CMD_ENABLE_ADB_WIFI, targetPkg);
+            if (adbEnableCancelled) {
+                return;
+            }
+
+            runOnUiThread(() -> {
+                if (adbRes.status != null && watchSnapshot != null) {
+                    watchSnapshot = new PhoneWearBridge.WatchSnapshot(
+                            watchSnapshot.connectedNodes,
+                            watchSnapshot.selectedNode,
+                            true,
+                            adbRes.status);
+                }
+                if (adbRes.success) {
+                    nsdDiscovery.refresh();
+                    if (adbRes.status != null && adbRes.status.adbWifiPort <= 0) {
+                        mainHandler.postDelayed(this::refreshWatchStatus, 2500L);
+                    }
+                    finishEnableWatchAdbFlow(true, "");
+                } else {
+                    finishEnableWatchAdbFlow(false, adbRes.errorMessage);
+                }
+            });
+        });
+    }
+
+    private void cancelEnableWatchAdbFlow(boolean userCancelled) {
+        adbEnableCancelled = true;
+        adbEnableFlowActive = false;
+        mainHandler.removeCallbacksAndMessages(null);
+        binding.dashboard.layoutAdbRetryProgress.setVisibility(View.GONE);
+        binding.dashboard.btnWatchWifiWake.setEnabled(true);
+        binding.dashboard.btnWatchWifiRelease.setEnabled(true);
+        binding.dashboard.switchAdbWifi.setEnabled(
+                watchSnapshot != null
+                        && watchSnapshot.watchStatus != null
+                        && watchSnapshot.watchStatus.hasWriteSecureSettings);
+        if (userCancelled) {
+            updatingRemoteSwitches = true;
+            try {
+                binding.dashboard.switchAdbWifi.setChecked(false);
+            } finally {
+                updatingRemoteSwitches = false;
+            }
+            if (watchSnapshot != null && watchSnapshot.selectedNode != null) {
+                String nodeId = watchSnapshot.selectedNode.getId();
+                ioExecutor.execute(() -> PhoneWearBridge.sendControlCommand(
+                        this, nodeId, WatchProtocol.CMD_DISABLE_ADB_WIFI, ""));
+            }
+            renderWatchStatus();
+        }
+    }
+
+    private void finishEnableWatchAdbFlow(boolean success, String errorMessage) {
+        adbEnableFlowActive = false;
+        binding.dashboard.layoutAdbRetryProgress.setVisibility(View.GONE);
+        binding.dashboard.btnWatchWifiWake.setEnabled(true);
+        binding.dashboard.btnWatchWifiRelease.setEnabled(true);
+        binding.dashboard.switchAdbWifi.setEnabled(
+                watchSnapshot != null
+                        && watchSnapshot.watchStatus != null
+                        && watchSnapshot.watchStatus.hasWriteSecureSettings);
+        renderWatchStatus();
+        if (!success && errorMessage != null && !errorMessage.isEmpty()) {
+            Snackbar.make(binding.getRoot(), errorMessage, Snackbar.LENGTH_LONG).show();
+        }
+    }
+
     private void sendRemoteControl(String command) {
         if (watchSnapshot == null || watchSnapshot.selectedNode == null || !watchSnapshot.watchAppInstalled) {
             Toast.makeText(this, R.string.toast_watch_not_ready, Toast.LENGTH_SHORT).show();
@@ -385,7 +531,8 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
         String nodeId = watchSnapshot.selectedNode.getId();
         String targetPkg = stagedPackage != null ? stagedPackage.metadata.packageName : "";
 
-        binding.dashboard.btnWatchWifiAction.setEnabled(false);
+        binding.dashboard.btnWatchWifiWake.setEnabled(false);
+        binding.dashboard.btnWatchWifiRelease.setEnabled(false);
         binding.dashboard.switchAdbWifi.setEnabled(false);
 
         if (WatchProtocol.CMD_ENABLE_ADB_WIFI.equals(command) || WatchProtocol.CMD_DISABLE_ADB_WIFI.equals(command)) {
@@ -398,7 +545,8 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
             WatchControlResult result =
                     PhoneWearBridge.sendControlCommand(this, nodeId, command, targetPkg);
             runOnUiThread(() -> {
-                binding.dashboard.btnWatchWifiAction.setEnabled(true);
+                binding.dashboard.btnWatchWifiWake.setEnabled(true);
+                binding.dashboard.btnWatchWifiRelease.setEnabled(true);
                 binding.dashboard.switchAdbWifi.setEnabled(true);
                 if (result.status != null && watchSnapshot != null) {
                     watchSnapshot = new PhoneWearBridge.WatchSnapshot(
@@ -407,9 +555,10 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
                             true,
                             result.status);
                 }
-                if (WatchProtocol.CMD_ENABLE_ADB_WIFI.equals(command)) {
+                if (WatchProtocol.CMD_ENABLE_ADB_WIFI.equals(command)
+                        || WatchProtocol.CMD_ENABLE_WIFI.equals(command)) {
                     nsdDiscovery.refresh();
-                    if (result.status != null && result.status.adbWifiPort <= 0) {
+                    if (result.status != null && result.status.adbWifiEnabled && result.status.adbWifiPort <= 0) {
                         mainHandler.postDelayed(this::refreshWatchStatus, 2500L);
                     }
                 } else if (WatchProtocol.CMD_DISABLE_ADB_WIFI.equals(command)) {
@@ -509,6 +658,9 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
 
     private void renderRemoteControls(WatchStatus status) {
         binding.dashboard.layoutRemoteControls.setVisibility(View.VISIBLE);
+        if (adbEnableFlowActive) {
+            return;
+        }
 
         updatingRemoteSwitches = true;
         try {
@@ -517,9 +669,8 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
             updatingRemoteSwitches = false;
         }
 
-        binding.dashboard.btnWatchWifiAction.setEnabled(true);
-        binding.dashboard.btnWatchWifiAction.setText(
-                status.wifiConnected ? R.string.btn_release_watch_wifi : R.string.btn_wake_watch_wifi);
+        binding.dashboard.btnWatchWifiWake.setEnabled(true);
+        binding.dashboard.btnWatchWifiRelease.setEnabled(true);
         binding.dashboard.switchAdbWifi.setEnabled(status.hasWriteSecureSettings);
 
         if (status.wifiConnected && !status.wifiIp.isEmpty()) {
@@ -532,8 +683,11 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
         }
 
         int resolvedPort = status.adbWifiPort;
-        if (resolvedPort <= 0 && !status.wifiIp.isEmpty()) {
-            resolvedPort = nsdDiscovery.getDiscoveredPort(status.wifiIp);
+        if (!status.wifiIp.isEmpty()) {
+            int nsdPort = nsdDiscovery.getDiscoveredPort(status.wifiIp);
+            if (nsdPort > 0) {
+                resolvedPort = nsdPort;
+            }
         }
 
         if (status.adbWifiEnabled) {

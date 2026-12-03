@@ -14,6 +14,7 @@ import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
@@ -200,6 +201,7 @@ public final class WatchWifiHelper {
         try {
             cm.requestNetwork(request, callback);
         } catch (Exception e) {
+            Log.e("WatchWifiHelper", "requestNetwork failed in acquireWifiLease", e);
             if (wifiLock != null && wifiLock.isHeld()) {
                 wifiLock.release();
             }
@@ -258,6 +260,7 @@ public final class WatchWifiHelper {
             cm.requestNetwork(request, callback);
             return new WifiLease(cm, callback, wifiLock, resolveActiveWifiIpv4(appCtx));
         } catch (Exception e) {
+            Log.e("WatchWifiHelper", "requestNetwork failed in holdWifiNetworkAsync", e);
             if (wifiLock != null && wifiLock.isHeld()) {
                 wifiLock.release();
             }

@@ -50,9 +50,10 @@ public final class WatchControlHandler {
 
         int adbPort = -1;
         if (adbWifiEnabled) {
-            adbPort = WatchWifiHelper.getCachedAdbPort();
-            if (adbPort <= 0 && probeMdnsIfNeeded && wifiConnected) {
+            if (probeMdnsIfNeeded && wifiConnected) {
                 adbPort = WatchWifiHelper.discoverAdbWifiPort(context, wifiIp, 1800L);
+            } else {
+                adbPort = WatchWifiHelper.getCachedAdbPort();
             }
         } else {
             WatchWifiHelper.clearCachedAdbPort();
@@ -92,7 +93,7 @@ public final class WatchControlHandler {
                 return new WatchControlResult(
                         ok,
                         ok ? "" : "Watch Wi-Fi is still connecting",
-                        buildStatus(context, targetPkg, false));
+                        buildStatus(context, targetPkg, ok));
             }
 
             case WatchProtocol.CMD_DISABLE_WIFI:

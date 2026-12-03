@@ -41,6 +41,10 @@
     <string name="remote_adb_on_endpoint">Ready at %1$s</string>
     <string name="remote_adb_waiting_port">Enabled · discovering mDNS port…</string>
     <string name="remote_adb_off">Disabled</string>
+    <string name="remote_adb_waking_wifi">Waking watch Wi-Fi (attempt %1$d/%2$d)…</string>
+    <string name="remote_adb_enabling">Enabling ADB Wi-Fi…</string>
+    <string name="remote_adb_retry_failed">Watch Wi-Fi did not connect in time. Tap to retry.</string>
+    <string name="btn_cancel_adb_enable">Cancel</string>
     <string name="btn_open_watch_debugging">Open Wireless Debugging on watch</string>
     <string name="toast_adb_connect_copied">adb connect command copied</string>
     <string name="phone_adb_card_title">This Phone (ADB Wi-Fi)</string>
