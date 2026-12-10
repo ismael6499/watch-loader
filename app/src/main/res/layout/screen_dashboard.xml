@@ -30,10 +30,194 @@
             android:fillViewport="true">
 
             <LinearLayout
+                android:id="@+id/layoutDashboardContainer"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:padding="16dp">
+
+                <!-- Local Phone ADB Wi-Fi Card -->
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cardPhoneAdb"
+                    style="@style/Widget.Material3.CardView.Outlined"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    app:cardCornerRadius="20dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/phone_adb_card_title"
+                                    android:textAppearance="?attr/textAppearanceTitleSmall"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/textPhoneAdbEndpoint"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="1"
+                                    android:text="@string/remote_adb_off"
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="?android:attr/textColorSecondary" />
+                            </LinearLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchPhoneAdbWifi"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+                        </LinearLayout>
+
+                        <com.google.android.material.chip.Chip
+                            android:id="@+id/chipPhoneSecurePerm"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:text="@string/phone_secure_perm_missing"
+                            android:visibility="gone"
+                            app:chipCornerRadius="12dp" />
+
+                        <LinearLayout
+                            android:id="@+id/layoutPhoneAdbConnectRow"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:alpha="0.45"
+                            android:background="@drawable/bg_status_pill"
+                            android:gravity="center_vertical"
+                            android:minHeight="48dp"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="4dp">
+
+                            <TextView
+                                android:id="@+id/textPhoneAdbConnectCmd"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:fontFamily="monospace"
+                                android:maxLines="1"
+                                android:text="@string/adb_connect_placeholder"
+                                android:textSize="12sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnCopyPhoneAdbConnect"
+                                style="@style/Widget.Material3.Button.IconButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:contentDescription="@string/btn_copy_command"
+                                android:enabled="false"
+                                app:icon="@drawable/ic_copy" />
+                        </LinearLayout>
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnOpenPhoneDebugging"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/btn_open_phone_debugging"
+                            app:icon="@drawable/ic_adb" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="12dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="?attr/colorOutlineVariant" />
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/phone_agent_control_title"
+                                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                                    android:textStyle="bold" />
+
+                                <TextView
+                                    android:id="@+id/textAgentControlStatus"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:layout_marginTop="2dp"
+                                    android:ellipsize="end"
+                                    android:maxLines="2"
+                                    android:text="@string/phone_agent_control_waiting_adb"
+                                    android:textAppearance="?attr/textAppearanceBodySmall"
+                                    android:textColor="?android:attr/textColorSecondary" />
+                            </LinearLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/switchAgentControl"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content" />
+                        </LinearLayout>
+
+                        <LinearLayout
+                            android:id="@+id/layoutAgentEndpointRow"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:alpha="0.45"
+                            android:background="@drawable/bg_status_pill"
+                            android:gravity="center_vertical"
+                            android:minHeight="44dp"
+                            android:orientation="horizontal"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="4dp">
+
+                            <TextView
+                                android:id="@+id/textAgentEndpointUri"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:ellipsize="end"
+                                android:fontFamily="monospace"
+                                android:maxLines="1"
+                                android:text="@string/phone_agent_endpoint_literal"
+                                android:textSize="11.5sp" />
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnCopyAgentEndpoint"
+                                style="@style/Widget.Material3.Button.IconButton"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:contentDescription="@string/btn_copy_agent_endpoint"
+                                app:icon="@drawable/ic_copy" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
 
                 <!-- Watch Connection & Permission Card -->
                 <com.google.android.material.card.MaterialCardView
@@ -152,6 +336,8 @@
                                         android:id="@+id/textWatchWifiIp"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
                                         android:text="@string/remote_wifi_disconnected"
                                         android:textAppearance="?attr/textAppearanceBodySmall"
                                         android:textColor="?android:attr/textColorSecondary" />
@@ -197,6 +383,8 @@
                                         android:id="@+id/textWatchAdbEndpoint"
                                         android:layout_width="wrap_content"
                                         android:layout_height="wrap_content"
+                                        android:ellipsize="end"
+                                        android:maxLines="1"
                                         android:text="@string/remote_adb_off"
                                         android:textAppearance="?attr/textAppearanceBodySmall"
                                         android:textColor="?android:attr/textColorSecondary" />
@@ -208,59 +396,71 @@
                                     android:layout_height="wrap_content" />
                             </LinearLayout>
 
-                            <LinearLayout
-                                android:id="@+id/layoutAdbRetryProgress"
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="6dp"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal"
-                                android:visibility="gone">
-
-                                <com.google.android.material.progressindicator.LinearProgressIndicator
-                                    android:layout_width="0dp"
-                                    android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:indeterminate="true" />
-
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnCancelAdbEnable"
-                                    style="@style/Widget.Material3.Button.TextButton"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginStart="8dp"
-                                    android:text="@string/btn_cancel_adb_enable" />
-                            </LinearLayout>
-
-                            <LinearLayout
-                                android:id="@+id/layoutAdbConnectRow"
+                            <FrameLayout
+                                android:id="@+id/layoutWatchAdbSlot"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:layout_marginTop="8dp"
-                                android:background="@drawable/bg_status_pill"
-                                android:gravity="center_vertical"
-                                android:orientation="horizontal"
-                                android:paddingHorizontal="12dp"
-                                android:paddingVertical="6dp"
-                                android:visibility="gone">
+                                android:minHeight="48dp">
 
-                                <TextView
-                                    android:id="@+id/textAdbConnectCmd"
-                                    android:layout_width="0dp"
+                                <LinearLayout
+                                    android:id="@+id/layoutAdbConnectRow"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:layout_weight="1"
-                                    android:fontFamily="monospace"
-                                    android:textIsSelectable="true"
-                                    android:textSize="12sp" />
+                                    android:layout_gravity="center_vertical"
+                                    android:alpha="0.45"
+                                    android:background="@drawable/bg_status_pill"
+                                    android:gravity="center_vertical"
+                                    android:minHeight="48dp"
+                                    android:orientation="horizontal"
+                                    android:paddingHorizontal="12dp"
+                                    android:paddingVertical="4dp">
 
-                                <com.google.android.material.button.MaterialButton
-                                    android:id="@+id/btnCopyAdbConnect"
-                                    style="@style/Widget.Material3.Button.IconButton"
-                                    android:layout_width="wrap_content"
+                                    <TextView
+                                        android:id="@+id/textAdbConnectCmd"
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:ellipsize="end"
+                                        android:fontFamily="monospace"
+                                        android:maxLines="1"
+                                        android:text="@string/adb_connect_placeholder"
+                                        android:textSize="12sp" />
+
+                                    <com.google.android.material.button.MaterialButton
+                                        android:id="@+id/btnCopyAdbConnect"
+                                        style="@style/Widget.Material3.Button.IconButton"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:contentDescription="@string/btn_copy_command"
+                                        android:enabled="false"
+                                        app:icon="@drawable/ic_copy" />
+                                </LinearLayout>
+
+                                <LinearLayout
+                                    android:id="@+id/layoutAdbRetryProgress"
+                                    android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
-                                    android:contentDescription="@string/btn_copy_command"
-                                    app:icon="@drawable/ic_copy" />
-                            </LinearLayout>
+                                    android:layout_gravity="center_vertical"
+                                    android:gravity="center_vertical"
+                                    android:orientation="horizontal"
+                                    android:visibility="invisible">
+
+                                    <com.google.android.material.progressindicator.LinearProgressIndicator
+                                        android:layout_width="0dp"
+                                        android:layout_height="wrap_content"
+                                        android:layout_weight="1"
+                                        android:indeterminate="true" />
+
+                                    <com.google.android.material.button.MaterialButton
+                                        android:id="@+id/btnCancelAdbEnable"
+                                        style="@style/Widget.Material3.Button.TextButton"
+                                        android:layout_width="wrap_content"
+                                        android:layout_height="wrap_content"
+                                        android:layout_marginStart="8dp"
+                                        android:text="@string/btn_cancel_adb_enable" />
+                                </LinearLayout>
+                            </FrameLayout>
 
                             <LinearLayout
                                 android:layout_width="match_parent"
@@ -295,106 +495,6 @@
                             android:layout_marginTop="8dp"
                             android:text="@string/btn_open_adb_guide"
                             android:visibility="gone"
-                            app:icon="@drawable/ic_adb" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-
-                <!-- Local Phone ADB Wi-Fi Card -->
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardPhoneAdb"
-                    style="@style/Widget.Material3.CardView.Outlined"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="16dp"
-                    app:cardCornerRadius="20dp">
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:padding="16dp">
-
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal">
-
-                            <LinearLayout
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:orientation="vertical">
-
-                                <TextView
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:text="@string/phone_adb_card_title"
-                                    android:textAppearance="?attr/textAppearanceTitleSmall"
-                                    android:textStyle="bold" />
-
-                                <TextView
-                                    android:id="@+id/textPhoneAdbEndpoint"
-                                    android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:layout_marginTop="2dp"
-                                    android:text="@string/remote_adb_off"
-                                    android:textAppearance="?attr/textAppearanceBodySmall"
-                                    android:textColor="?android:attr/textColorSecondary" />
-                            </LinearLayout>
-
-                            <com.google.android.material.materialswitch.MaterialSwitch
-                                android:id="@+id/switchPhoneAdbWifi"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content" />
-                        </LinearLayout>
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipPhoneSecurePerm"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="6dp"
-                            android:text="@string/phone_secure_perm_missing"
-                            android:visibility="gone"
-                            app:chipCornerRadius="12dp" />
-
-                        <LinearLayout
-                            android:id="@+id/layoutPhoneAdbConnectRow"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:background="@drawable/bg_status_pill"
-                            android:gravity="center_vertical"
-                            android:orientation="horizontal"
-                            android:paddingHorizontal="12dp"
-                            android:paddingVertical="6dp"
-                            android:visibility="gone">
-
-                            <TextView
-                                android:id="@+id/textPhoneAdbConnectCmd"
-                                android:layout_width="0dp"
-                                android:layout_height="wrap_content"
-                                android:layout_weight="1"
-                                android:fontFamily="monospace"
-                                android:textIsSelectable="true"
-                                android:textSize="12sp" />
-
-                            <com.google.android.material.button.MaterialButton
-                                android:id="@+id/btnCopyPhoneAdbConnect"
-                                style="@style/Widget.Material3.Button.IconButton"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:contentDescription="@string/btn_copy_command"
-                                app:icon="@drawable/ic_copy" />
-                        </LinearLayout>
-
-                        <com.google.android.material.button.MaterialButton
-                            android:id="@+id/btnOpenPhoneDebugging"
-                            style="@style/Widget.Material3.Button.TonalButton"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="8dp"
-                            android:text="@string/btn_open_phone_debugging"
                             app:icon="@drawable/ic_adb" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>

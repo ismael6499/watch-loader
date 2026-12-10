@@ -2,12 +2,29 @@
 <resources>
     <string name="app_name">WatchLoader</string>
     <string name="phone_subtitle">Instalador Wear OS por Wi-Fi y Bluetooth</string>
+    <string name="menu_shortcuts">Atajos</string>
+    <string name="menu_reorder_cards">Reordenar tarjetas</string>
     <string name="menu_setup_guide">Guía ADB inicial</string>
 
     <string name="cd_watch_icon">Ícono del reloj</string>
     <string name="cd_apk_icon">Ícono de paquete</string>
     <string name="cd_status_icon">Ícono de estado</string>
+    <string name="cd_drag_handle">Arrastrar para reordenar</string>
+    <string name="cd_card_icon">Ícono de tarjeta</string>
+    <string name="cd_move_card_up">Subir tarjeta</string>
+    <string name="cd_move_card_down">Bajar tarjeta</string>
+    <string name="cd_shortcut_icon">Ícono del atajo</string>
     <string name="action_refresh">Actualizar estado del reloj</string>
+
+    <string name="reorder_cards_title">Reordenar tarjetas</string>
+    <string name="reorder_cards_hint">Arrastrá o usá las flechas para elegir el orden de las tarjetas.</string>
+    <string name="reorder_card_phone">Este Celular (ADB Wi-Fi)</string>
+    <string name="reorder_card_watch">Reloj y controles remotos</string>
+    <string name="reorder_card_transfer">Enviar APK / APKS</string>
+    <string name="btn_save_order">Guardar</string>
+    <string name="btn_reset_order">Restablecer</string>
+    <string name="btn_cancel">Cancelar</string>
+    <string name="toast_card_order_saved">Orden de tarjetas actualizado</string>
 
     <string name="watch_checking">Comprobando conexión con el reloj…</string>
     <string name="watch_checking_detail">Buscando nodos Wear OS por Bluetooth</string>
@@ -42,14 +59,24 @@
     <string name="remote_adb_waiting_port">Activado · buscando puerto mDNS…</string>
     <string name="remote_adb_off">Desactivado</string>
     <string name="remote_adb_waking_wifi">Activando Wi-Fi del reloj (intento %1$d/%2$d)…</string>
+    <string name="remote_adb_connecting_wifi">Wi-Fi del reloj encendido · esperando IP (%1$d/%2$d)…</string>
     <string name="remote_adb_enabling">Activando ADB Wi-Fi…</string>
     <string name="remote_adb_retry_failed">El Wi-Fi del reloj no conectó a tiempo. Reintentá en unos segundos.</string>
     <string name="btn_cancel_adb_enable">Cancelar</string>
     <string name="btn_open_watch_debugging">Abrir Depuración inalámbrica en reloj</string>
     <string name="toast_adb_connect_copied">Comando adb connect copiado</string>
+    <string name="adb_connect_placeholder">adb connect —</string>
     <string name="phone_adb_card_title">Este Celular (ADB Wi-Fi)</string>
     <string name="phone_secure_perm_missing">Falta WRITE_SECURE_SETTINGS en el celular</string>
     <string name="btn_open_phone_debugging">Abrir Depuración inalámbrica en celular</string>
+    <string name="phone_agent_control_title">Control de agente para el reloj</string>
+    <string name="phone_agent_control_off">Desactivado · los agentes no pueden controlar el reloj</string>
+    <string name="phone_agent_control_waiting_adb">Permitido · activá el ADB Wi-Fi del celular para usar</string>
+    <string name="phone_agent_control_ready">Listo vía ADB · sin sesión activa</string>
+    <string name="phone_agent_control_active_lease">Sesión de agente activa · auto-apagado en %1$s</string>
+    <string name="phone_agent_endpoint_literal">content://com.nitsutech.watchloader.agent</string>
+    <string name="btn_copy_agent_endpoint">Copiar comando ADB de agente</string>
+    <string name="toast_agent_endpoint_copied">Comando ADB de agente copiado</string>
     <string name="setup_phone_section_title">Opcional: habilitar switch ADB Wi-Fi del celular</string>
     <string name="adb_phone_secure_cmd">adb shell pm grant com.nitsutech.watchloader android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="btn_copy_phone_perm_cmd">Copiar comando del celular</string>
@@ -120,6 +147,36 @@
     <string name="status_desc_failure">La instalación falló en el reloj.</string>
 
     <string name="notif_channel_transfer">Transferencias al reloj</string>
+    <string name="notif_channel_control">Control remoto del reloj</string>
     <string name="notif_sending_title">Enviando al reloj</string>
     <string name="notif_sending_text">Transfiriendo %1$s…</string>
+    <string name="notif_adb_enabling_title">Activando ADB Wi-Fi del reloj</string>
+    <string name="notif_adb_ready_title">ADB Wi-Fi del reloj listo</string>
+    <string name="notif_adb_ready_open">Abrí WatchLoader para ver el puerto</string>
+    <string name="notif_adb_failed_title">No se pudo activar ADB Wi-Fi del reloj</string>
+
+    <string name="shortcuts_title">Atajos de inicio</string>
+    <string name="shortcuts_hint">Fijá atajos 1x1 en tu pantalla de inicio para alternar el ADB Wi-Fi del celular y del reloj con un toque (o mantené presionado el ícono de WatchLoader).</string>
+    <string name="shortcut_open_app_opt">Abrir WatchLoader al ejecutar</string>
+    <string name="shortcut_open_app_hint">Desactivado por defecto para que el atajo funcione sin abrir la app.</string>
+    <string name="shortcut_pin_action">Fijar</string>
+    <string name="shortcut_pin_requested">Atajo enviado a la pantalla de inicio</string>
+    <string name="shortcut_not_supported">Tu launcher no admite atajos fijados</string>
+    <string name="shortcut_toggling_notif">Alternando ADB Wi-Fi…</string>
+    <string name="sc_toggle_both_adb">Alternar ADB Celular + Reloj</string>
+    <string name="sc_toggle_both_adb_desc">Activa ambos si alguno está apagado, o apaga ambos si los dos están activos</string>
+    <string name="sc_toggle_phone_adb">Alternar ADB Wi-Fi del celular</string>
+    <string name="sc_toggle_phone_adb_desc">Enciende o apaga el ADB Wi-Fi local de este celular</string>
+    <string name="sc_toggle_watch_adb">Alternar ADB Wi-Fi del reloj</string>
+    <string name="sc_toggle_watch_adb_desc">Despierta el Wi-Fi del reloj y alterna su ADB Wi-Fi</string>
+    <string name="shortcut_phone_adb_enabled">ADB Wi-Fi del celular activado</string>
+    <string name="shortcut_phone_adb_disabled">ADB Wi-Fi del celular desactivado</string>
+    <string name="shortcut_watch_adb_enabling">Activando ADB Wi-Fi del reloj…</string>
+    <string name="shortcut_watch_adb_disabled">ADB Wi-Fi del reloj desactivado</string>
+    <string name="shortcut_watch_adb_cancelled">Activación de ADB del reloj cancelada</string>
+    <string name="shortcut_watch_toggle_failed">No se pudo alternar ADB Wi-Fi del reloj</string>
+    <string name="shortcut_both_adb_enabling">Activando ADB Wi-Fi de celular y reloj…</string>
+    <string name="shortcut_both_adb_disabled">ADB Wi-Fi de celular y reloj desactivados</string>
+    <string name="shortcut_both_phone_only_on">ADB Wi-Fi del celular activado · reloj no conectado</string>
+    <string name="shortcut_both_phone_only_off">ADB Wi-Fi del celular desactivado · reloj no conectado</string>
 </resources>

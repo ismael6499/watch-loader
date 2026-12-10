@@ -19,7 +19,8 @@
 ### 📡 Remote Watch & Phone Wi-Fi / ADB Wi-Fi Controls
 - **Watch Wi-Fi & ADB Wi-Fi Toggles**: Turn Watch Wi-Fi (`4s` off → `Auto` sleep cycle to save battery) and Watch ADB Wi-Fi (`adb_enabled` / `adb_wifi_enabled`) on or off directly from the phone.
 - **Live mDNS Endpoint Discovery**: Host-filtered `_adb-tls-connect._tcp` discovery on both watch and phone (`NsdManager`) displays live `adb connect <ip>:<port>` commands with one-tap copy.
-- **Phone ADB Wi-Fi Card & Developer Shortcuts**: Local phone ADB Wi-Fi toggle and shortcuts to Developer Options on both devices.
+- **Phone ADB Wi-Fi Card, Shortcuts & Developer Shortcuts**: Local phone ADB Wi-Fi toggle, shortcuts to Developer Options on both devices, **Home Screen & Launcher Shortcuts** to toggle Phone and/or Watch ADB Wi-Fi silently in one tap (with optional open-app toggle, off by default), and an **Agent Watch Control** switch for automated ADB workflows.
+- **Synchronous ADB Agent Endpoint (`content://com.nitsutech.watchloader.agent`)**: When Phone ADB Wi-Fi and Agent Control are enabled, external tools/agents connected via `adb` can synchronously query watch status, wake Watch Wi-Fi + enable Watch ADB Wi-Fi and wait for the live `ip:port` endpoint, renew the lease, and release it afterwards (only disabling Watch ADB Wi-Fi if the agent was the one that activated it, with a 5-minute safety auto-off timeout).
 
 ### 📱 Phone Companion (`:app`)
 - **File Picker & Share Target**: Select `.apk`, `.apks`, or `.zip` split bundles, or share directly via **Share → WatchLoader** (`ACTION_SEND` / `ACTION_VIEW`).
@@ -45,6 +46,7 @@ watch-loader/
 │       ├── WifiPrepareResponse.java
 │       └── InstallProgress.java / InstallResult.java
 ├── app/                         # Android Phone module (API 26+)
+│   ├── agent/                   # WatchAgentProvider, WatchAgentController, WatchAgentLeaseStore, WatchAgentTimeoutReceiver
 │   ├── data/                    # ApkInspector, StagedPackage, TransferHistoryRepository
 │   ├── wearable/                # PhoneWearBridge, PhoneTransferService, PhoneNsdDiscovery, PhoneControlHelper
 │   └── ui/                      # MainActivity, HistoryAdapter, StatusStringResolver
@@ -92,6 +94,23 @@ adb shell pm grant com.nitsutech.watchloader android.permission.WRITE_SECURE_SET
 ```
 
 Afterwards, you can disable ADB Wi-Fi on the watch and sideload APKs wirelessly anytime.
+
+### 🤖 Agent Watch ADB Control (via Phone ADB Wi-Fi)
+When Phone ADB Wi-Fi (`adb_wifi_enabled`) and the **Agent watch control** switch are enabled on the phone, an agent connected to the phone via `adb` can control the watch synchronously using `content call`:
+
+```bash
+# Query current watch Wi-Fi & ADB status (does not alter watch state or lease)
+adb shell content call --uri content://com.nitsutech.watchloader.agent --method status
+
+# Wake watch Wi-Fi, enable Watch ADB Wi-Fi if needed, and block until ip:port is ready
+adb shell content call --uri content://com.nitsutech.watchloader.agent --method enable
+
+# Optional: renew the 5-minute safety auto-off lease
+adb shell content call --uri content://com.nitsutech.watchloader.agent --method renew
+
+# Release: turns Watch ADB Wi-Fi off ONLY if the agent activated it (pass --extra force:b:true to force)
+adb shell content call --uri content://com.nitsutech.watchloader.agent --method release
+```
 
 ---
 

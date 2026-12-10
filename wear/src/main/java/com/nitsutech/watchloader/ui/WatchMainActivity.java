@@ -1,12 +1,16 @@
 package com.nitsutech.watchloader.ui;
 
+import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
 
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
 
@@ -42,6 +46,10 @@ public class WatchMainActivity extends AppCompatActivity implements WatchStateBu
     private ActivityWatchMainBinding binding;
     private final ExecutorService statusExecutor = Executors.newSingleThreadExecutor();
     private final Deque<Screen> navStack = new ArrayDeque<>();
+    private Intent lastAutoLaunchedConfirmIntent;
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), ignored -> {
+            });
     private final OnBackPressedCallback backCallback = new OnBackPressedCallback(false) {
         @Override
         public void handleOnBackPressed() {
@@ -97,7 +105,16 @@ public class WatchMainActivity extends AppCompatActivity implements WatchStateBu
                 v -> getOnBackPressedDispatcher().onBackPressed());
 
         renderCurrentScreen();
+        ensureNotificationPermission();
         handleConfirmLaunch(getIntent());
+    }
+
+    private void ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 
     @Override
@@ -206,6 +223,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchStateBu
 
         switch (snapshot.stage) {
             case IDLE:
+                lastAutoLaunchedConfirmIntent = null;
                 binding.mainScreen.textWearStatusTitle.setText(R.string.wear_ready_title);
                 binding.mainScreen.textWearStatusTitle.setTextColor(
                         ContextCompat.getColor(this, R.color.wear_success));
@@ -258,6 +276,11 @@ public class WatchMainActivity extends AppCompatActivity implements WatchStateBu
                 binding.mainScreen.btnConfirmPendingInstall.setVisibility(
                         snapshot.pendingConfirmIntent != null ? View.VISIBLE : View.GONE);
                 binding.mainScreen.btnWearCancel.setVisibility(View.VISIBLE);
+                if (snapshot.pendingConfirmIntent != null
+                        && snapshot.pendingConfirmIntent != lastAutoLaunchedConfirmIntent) {
+                    lastAutoLaunchedConfirmIntent = snapshot.pendingConfirmIntent;
+                    launchSystemConfirm(snapshot.pendingConfirmIntent);
+                }
                 break;
         }
 
@@ -284,6 +307,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchStateBu
     @Override
     public void onConfirmationRequested(Intent confirmIntent) {
         if (confirmIntent != null) {
+            lastAutoLaunchedConfirmIntent = confirmIntent;
             launchSystemConfirm(confirmIntent);
         }
     }

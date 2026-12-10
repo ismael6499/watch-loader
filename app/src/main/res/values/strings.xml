@@ -2,12 +2,29 @@
 <resources>
     <string name="app_name">WatchLoader</string>
     <string name="phone_subtitle">Wear OS Wi-Fi &amp; Bluetooth Installer</string>
+    <string name="menu_shortcuts">Shortcuts</string>
+    <string name="menu_reorder_cards">Reorder cards</string>
     <string name="menu_setup_guide">ADB Setup Guide</string>
 
     <string name="cd_watch_icon">Watch icon</string>
     <string name="cd_apk_icon">Package icon</string>
     <string name="cd_status_icon">Status icon</string>
+    <string name="cd_drag_handle">Drag to reorder</string>
+    <string name="cd_card_icon">Card icon</string>
+    <string name="cd_move_card_up">Move card up</string>
+    <string name="cd_move_card_down">Move card down</string>
+    <string name="cd_shortcut_icon">Shortcut icon</string>
     <string name="action_refresh">Refresh watch status</string>
+
+    <string name="reorder_cards_title">Reorder Cards</string>
+    <string name="reorder_cards_hint">Drag handles or use the arrows to choose the card order.</string>
+    <string name="reorder_card_phone">This Phone (ADB Wi-Fi)</string>
+    <string name="reorder_card_watch">Watch &amp; Remote Controls</string>
+    <string name="reorder_card_transfer">Send APK / APKS</string>
+    <string name="btn_save_order">Save</string>
+    <string name="btn_reset_order">Reset</string>
+    <string name="btn_cancel">Cancel</string>
+    <string name="toast_card_order_saved">Card order updated</string>
 
     <string name="watch_checking">Checking watch connection…</string>
     <string name="watch_checking_detail">Looking for Wear OS nodes via Bluetooth</string>
@@ -42,14 +59,24 @@
     <string name="remote_adb_waiting_port">Enabled · discovering mDNS port…</string>
     <string name="remote_adb_off">Disabled</string>
     <string name="remote_adb_waking_wifi">Waking watch Wi-Fi (attempt %1$d/%2$d)…</string>
+    <string name="remote_adb_connecting_wifi">Watch Wi-Fi is on · waiting for IP (%1$d/%2$d)…</string>
     <string name="remote_adb_enabling">Enabling ADB Wi-Fi…</string>
     <string name="remote_adb_retry_failed">Watch Wi-Fi did not connect in time. Tap to retry.</string>
     <string name="btn_cancel_adb_enable">Cancel</string>
     <string name="btn_open_watch_debugging">Open Wireless Debugging on watch</string>
     <string name="toast_adb_connect_copied">adb connect command copied</string>
+    <string name="adb_connect_placeholder">adb connect —</string>
     <string name="phone_adb_card_title">This Phone (ADB Wi-Fi)</string>
     <string name="phone_secure_perm_missing">Missing WRITE_SECURE_SETTINGS on phone</string>
     <string name="btn_open_phone_debugging">Open Wireless Debugging on phone</string>
+    <string name="phone_agent_control_title">Agent watch control</string>
+    <string name="phone_agent_control_off">Disabled · agents cannot toggle watch ADB</string>
+    <string name="phone_agent_control_waiting_adb">Allowed · turn on Phone ADB Wi-Fi to use</string>
+    <string name="phone_agent_control_ready">Ready via ADB · no active agent session</string>
+    <string name="phone_agent_control_active_lease">Active agent session · auto-off in %1$s</string>
+    <string name="phone_agent_endpoint_literal">content://com.nitsutech.watchloader.agent</string>
+    <string name="btn_copy_agent_endpoint">Copy agent ADB command</string>
+    <string name="toast_agent_endpoint_copied">Agent ADB command copied</string>
     <string name="setup_phone_section_title">Optional: enable phone ADB Wi-Fi toggle</string>
     <string name="adb_phone_secure_cmd">adb shell pm grant com.nitsutech.watchloader android.permission.WRITE_SECURE_SETTINGS</string>
     <string name="btn_copy_phone_perm_cmd">Copy phone command</string>
@@ -120,6 +147,36 @@
     <string name="status_desc_failure">Installation failed on the watch.</string>
 
     <string name="notif_channel_transfer">Watch Transfers</string>
+    <string name="notif_channel_control">Watch Remote Control</string>
     <string name="notif_sending_title">Sending to watch</string>
     <string name="notif_sending_text">Transferring %1$s…</string>
+    <string name="notif_adb_enabling_title">Enabling Watch ADB Wi-Fi</string>
+    <string name="notif_adb_ready_title">Watch ADB Wi-Fi ready</string>
+    <string name="notif_adb_ready_open">Open WatchLoader to view endpoint</string>
+    <string name="notif_adb_failed_title">Could not enable Watch ADB Wi-Fi</string>
+
+    <string name="shortcuts_title">Home Screen Shortcuts</string>
+    <string name="shortcuts_hint">Pin 1x1 shortcuts to your Home Screen to toggle Phone and Watch ADB Wi-Fi in one tap (or long-press the WatchLoader icon).</string>
+    <string name="shortcut_open_app_opt">Open WatchLoader after running</string>
+    <string name="shortcut_open_app_hint">Disabled by default so shortcuts run silently in the background.</string>
+    <string name="shortcut_pin_action">Pin</string>
+    <string name="shortcut_pin_requested">Shortcut added to Home Screen</string>
+    <string name="shortcut_not_supported">Your launcher does not support pinned shortcuts</string>
+    <string name="shortcut_toggling_notif">Toggling ADB Wi-Fi…</string>
+    <string name="sc_toggle_both_adb">Toggle Phone + Watch ADB</string>
+    <string name="sc_toggle_both_adb_desc">Turns both ON if either is off, or turns both OFF when both are active</string>
+    <string name="sc_toggle_phone_adb">Toggle Phone ADB Wi-Fi</string>
+    <string name="sc_toggle_phone_adb_desc">Switches local ADB Wi-Fi on or off for this phone</string>
+    <string name="sc_toggle_watch_adb">Toggle Watch ADB Wi-Fi</string>
+    <string name="sc_toggle_watch_adb_desc">Wakes watch Wi-Fi and toggles Watch ADB Wi-Fi</string>
+    <string name="shortcut_phone_adb_enabled">Phone ADB Wi-Fi enabled</string>
+    <string name="shortcut_phone_adb_disabled">Phone ADB Wi-Fi disabled</string>
+    <string name="shortcut_watch_adb_enabling">Enabling Watch ADB Wi-Fi…</string>
+    <string name="shortcut_watch_adb_disabled">Watch ADB Wi-Fi disabled</string>
+    <string name="shortcut_watch_adb_cancelled">Watch ADB Wi-Fi cancelled</string>
+    <string name="shortcut_watch_toggle_failed">Failed to toggle Watch ADB Wi-Fi</string>
+    <string name="shortcut_both_adb_enabling">Enabling Phone + Watch ADB Wi-Fi…</string>
+    <string name="shortcut_both_adb_disabled">Phone + Watch ADB Wi-Fi disabled</string>
+    <string name="shortcut_both_phone_only_on">Phone ADB Wi-Fi enabled · watch unreachable</string>
+    <string name="shortcut_both_phone_only_off">Phone ADB Wi-Fi disabled · watch unreachable</string>
 </resources>

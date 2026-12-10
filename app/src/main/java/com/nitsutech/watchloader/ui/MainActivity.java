@@ -1,28 +1,43 @@
 package com.nitsutech.watchloader.ui;
 
+import android.Manifest;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.transition.TransitionManager;
 
 import com.google.android.gms.wearable.Node;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.snackbar.Snackbar;
 import com.nitsutech.watchloader.R;
+import com.nitsutech.watchloader.agent.WatchAgentBus;
+import com.nitsutech.watchloader.agent.WatchAgentController;
+import com.nitsutech.watchloader.agent.WatchAgentLeaseStore;
+import com.nitsutech.watchloader.agent.WatchAgentProvider;
 import com.nitsutech.watchloader.common.FormatUtils;
 import com.nitsutech.watchloader.common.InstallResult;
 import com.nitsutech.watchloader.common.TransferMetadata;
@@ -30,17 +45,22 @@ import com.nitsutech.watchloader.common.WatchControlResult;
 import com.nitsutech.watchloader.common.WatchProtocol;
 import com.nitsutech.watchloader.common.WatchStatus;
 import com.nitsutech.watchloader.data.ApkInspector;
+import com.nitsutech.watchloader.data.DashboardCardOrderRepository;
 import com.nitsutech.watchloader.data.StagedPackage;
 import com.nitsutech.watchloader.data.TransferHistoryRepository;
 import com.nitsutech.watchloader.databinding.ActivityMainBinding;
+import com.nitsutech.watchloader.shortcut.ShortcutHelper;
 import com.nitsutech.watchloader.wearable.PhoneControlHelper;
 import com.nitsutech.watchloader.wearable.PhoneNsdDiscovery;
 import com.nitsutech.watchloader.wearable.PhoneTransferService;
 import com.nitsutech.watchloader.wearable.PhoneWearBridge;
 import com.nitsutech.watchloader.wearable.TransferStateBus;
+import com.nitsutech.watchloader.wearable.WatchAdbEnableBus;
+import com.nitsutech.watchloader.wearable.WatchAdbEnableService;
 
 import java.text.DateFormat;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.Deque;
 import java.util.List;
@@ -51,16 +71,19 @@ import java.util.concurrent.Executors;
  * Main phone interface for WatchLoader: watch status & remote Wi-Fi/ADB Wi-Fi control,
  * APK picker/share receiver, fast Wi-Fi upload (with Bluetooth fallback), and history.
  */
-public class MainActivity extends AppCompatActivity implements TransferStateBus.Listener {
+public class MainActivity extends AppCompatActivity
+        implements TransferStateBus.Listener, WatchAdbEnableBus.Listener, WatchAgentBus.Listener {
 
     private enum Screen {
         DASHBOARD,
         SETUP_GUIDE,
-        HISTORY_DETAIL
+        HISTORY_DETAIL,
+        SHORTCUTS
     }
 
     private ActivityMainBinding binding;
     private TransferHistoryRepository historyRepo;
+    private DashboardCardOrderRepository cardOrderRepo;
     private PhoneNsdDiscovery nsdDiscovery;
     private HistoryAdapter historyAdapter;
     private final ExecutorService ioExecutor = Executors.newCachedThreadPool();
@@ -83,9 +106,17 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
     private InstallResult selectedDetailItem;
     private boolean updatingRemoteSwitches = false;
     private boolean updatingPhoneSwitch = false;
-    private volatile boolean adbEnableFlowActive = false;
-    private volatile boolean adbEnableCancelled = false;
+    private boolean updatingAgentSwitch = false;
+    private final Runnable agentLeaseTicker = new Runnable() {
+        @Override
+        public void run() {
+            renderPhoneAdbCard();
+        }
+    };
 
+    private final ActivityResultLauncher<String> notificationPermissionLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestPermission(), ignored -> {
+            });
     private final ActivityResultLauncher<String[]> openDocumentLauncher =
             registerForActivityResult(new ActivityResultContracts.OpenDocument(), uri -> {
                 if (uri != null) {
@@ -100,6 +131,7 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
         setContentView(binding.getRoot());
 
         historyRepo = new TransferHistoryRepository(this);
+        cardOrderRepo = new DashboardCardOrderRepository(this);
         nsdDiscovery = new PhoneNsdDiscovery(this);
         nsdDiscovery.setListener((hostIp, port) -> runOnUiThread(() -> {
             renderWatchStatus();
@@ -110,12 +142,24 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
         getOnBackPressedDispatcher().addCallback(this, backCallback);
 
         setupDashboard();
+        applyDashboardCardOrder(false);
         setupGuideScreen();
         setupDetailScreen();
+        setupShortcutsScreen();
+        ShortcutHelper.updateDynamicShortcuts(this);
         reloadHistory();
         renderCurrentScreen();
+        ensureNotificationPermission();
 
         handleIncomingIntent(getIntent());
+    }
+
+    private void ensureNotificationPermission() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                && ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                        != PackageManager.PERMISSION_GRANTED) {
+            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS);
+        }
     }
 
     @Override
@@ -128,14 +172,25 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
     @Override
     protected void onStart() {
         super.onStart();
+        WatchAdbEnableService.clearResultNotification(this);
+        WatchAdbEnableBus.getInstance().setUiInForeground(true);
+        WatchAdbEnableBus.getInstance().addListener(this);
+        WatchAgentBus.getInstance().addListener(this);
         TransferStateBus.getInstance().addListener(this);
         nsdDiscovery.start();
         renderPhoneAdbCard();
         refreshWatchStatus();
+        String pendingAdbError = WatchAdbEnableBus.getInstance().consumePendingError();
+        if (!pendingAdbError.isEmpty()) {
+            Snackbar.make(binding.getRoot(), pendingAdbError, Snackbar.LENGTH_LONG).show();
+        }
     }
 
     @Override
     protected void onStop() {
+        WatchAdbEnableBus.getInstance().setUiInForeground(false);
+        WatchAdbEnableBus.getInstance().removeListener(this);
+        WatchAgentBus.getInstance().removeListener(this);
         mainHandler.removeCallbacksAndMessages(null);
         nsdDiscovery.stop();
         TransferStateBus.getInstance().removeListener(this);
@@ -150,7 +205,16 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
 
     private void setupDashboard() {
         binding.dashboard.toolbar.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.action_setup_guide) {
+            int itemId = item.getItemId();
+            if (itemId == R.id.action_shortcuts) {
+                pushScreen(Screen.SHORTCUTS);
+                return true;
+            }
+            if (itemId == R.id.action_reorder_cards) {
+                showReorderCardsDialog();
+                return true;
+            }
+            if (itemId == R.id.action_setup_guide) {
                 pushScreen(Screen.SETUP_GUIDE);
                 return true;
             }
@@ -187,11 +251,11 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
             if (isChecked) {
                 startEnableWatchAdbFlow();
             } else {
-                cancelEnableWatchAdbFlow(false);
+                WatchAdbEnableService.cancel(this);
                 sendRemoteControl(WatchProtocol.CMD_DISABLE_ADB_WIFI);
             }
         });
-        binding.dashboard.btnCancelAdbEnable.setOnClickListener(v -> cancelEnableWatchAdbFlow(true));
+        binding.dashboard.btnCancelAdbEnable.setOnClickListener(v -> WatchAdbEnableService.cancel(this));
 
         binding.dashboard.btnCopyAdbConnect.setOnClickListener(v -> {
             CharSequence cmd = binding.dashboard.textAdbConnectCmd.getText();
@@ -230,6 +294,18 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
         });
         binding.dashboard.btnOpenPhoneDebugging.setOnClickListener(
                 v -> PhoneControlHelper.openWirelessDebuggingSettings(this));
+
+        binding.dashboard.switchAgentControl.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            if (updatingAgentSwitch) {
+                return;
+            }
+            WatchAgentController.setAgentControlEnabled(this, isChecked);
+            renderPhoneAdbCard();
+        });
+        binding.dashboard.btnCopyAgentEndpoint.setOnClickListener(v -> copyText(
+                "Agent Endpoint",
+                "adb shell content call --uri content://" + WatchAgentProvider.AUTHORITY + " --method status",
+                R.string.toast_agent_endpoint_copied));
 
         binding.dashboard.btnSelectApk.setOnClickListener(v -> launchFilePicker());
         binding.dashboard.btnClearStaged.setOnClickListener(v -> clearStagedPackage());
@@ -285,6 +361,32 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
                 v -> getOnBackPressedDispatcher().onBackPressed());
     }
 
+    private void setupShortcutsScreen() {
+        binding.shortcuts.toolbarShortcuts.setNavigationOnClickListener(
+                v -> getOnBackPressedDispatcher().onBackPressed());
+
+        binding.shortcuts.containerShortcuts.removeAllViews();
+        LayoutInflater inflater = LayoutInflater.from(this);
+        for (ShortcutHelper.ShortcutPreset preset : ShortcutHelper.getAvailablePresets()) {
+            View card = inflater.inflate(
+                    R.layout.item_shortcut_card, binding.shortcuts.containerShortcuts, false);
+            ImageView iconView = card.findViewById(R.id.imageShortcutIcon);
+            TextView titleView = card.findViewById(R.id.textShortcutTitle);
+            TextView descView = card.findViewById(R.id.textShortcutDesc);
+            View pinBtn = card.findViewById(R.id.btnPinShortcut);
+
+            iconView.setImageResource(preset.iconRes);
+            titleView.setText(preset.titleRes);
+            descView.setText(preset.descRes);
+
+            View.OnClickListener pinClick = v -> ShortcutHelper.pinShortcut(
+                    this, preset, binding.shortcuts.switchShortcutOpenApp.isChecked());
+            card.setOnClickListener(pinClick);
+            pinBtn.setOnClickListener(pinClick);
+            binding.shortcuts.containerShortcuts.addView(card);
+        }
+    }
+
     private void copyText(String label, String value, int toastResId) {
         ClipboardManager cm = getSystemService(ClipboardManager.class);
         if (cm != null) {
@@ -309,6 +411,7 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
         binding.dashboard.getRoot().setVisibility(current == Screen.DASHBOARD ? View.VISIBLE : View.GONE);
         binding.setupGuide.getRoot().setVisibility(current == Screen.SETUP_GUIDE ? View.VISIBLE : View.GONE);
         binding.historyDetail.getRoot().setVisibility(current == Screen.HISTORY_DETAIL ? View.VISIBLE : View.GONE);
+        binding.shortcuts.getRoot().setVisibility(current == Screen.SHORTCUTS ? View.VISIBLE : View.GONE);
         backCallback.setEnabled(navStack.size() > 1);
     }
 
@@ -381,6 +484,9 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
                     PhoneWearBridge.fetchWatchSnapshot(this, preferredNodeId, targetPkg);
             runOnUiThread(() -> {
                 watchSnapshot = snapshot;
+                if (snapshot.watchStatus != null && !snapshot.watchStatus.adbWifiEnabled) {
+                    WatchAgentController.onManualWatchAdbDisabled(this);
+                }
                 binding.dashboard.swipeRefresh.setRefreshing(false);
                 renderWatchStatus();
                 renderStagedPackage();
@@ -394,132 +500,123 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
             renderWatchStatus();
             return;
         }
-        adbEnableFlowActive = true;
-        adbEnableCancelled = false;
+        String nodeId = watchSnapshot.selectedNode.getId();
+        String targetPkg = stagedPackage != null ? stagedPackage.metadata.packageName : "";
+        if (watchSnapshot.watchStatus != null && !watchSnapshot.watchStatus.wifiIp.isEmpty()) {
+            nsdDiscovery.clearHost(watchSnapshot.watchStatus.wifiIp);
+        }
+        WatchAdbEnableService.start(this, nodeId, targetPkg, watchSnapshot.watchStatus);
+    }
+
+    private void applyWatchAdbEnableSnapshot(WatchAdbEnableBus.Snapshot snapshot) {
+        if (snapshot == null || !snapshot.active) {
+            binding.dashboard.layoutAdbRetryProgress.setVisibility(View.INVISIBLE);
+            binding.dashboard.layoutAdbConnectRow.setVisibility(View.VISIBLE);
+            binding.dashboard.btnWatchWifiWake.setEnabled(true);
+            binding.dashboard.btnWatchWifiRelease.setEnabled(true);
+            binding.dashboard.switchAdbWifi.setEnabled(
+                    watchSnapshot != null
+                            && watchSnapshot.watchStatus != null
+                            && watchSnapshot.watchStatus.hasWriteSecureSettings);
+            return;
+        }
+
+        if (watchSnapshot != null && watchSnapshot.watchAppInstalled) {
+            binding.dashboard.layoutRemoteControls.setVisibility(View.VISIBLE);
+        }
         binding.dashboard.layoutAdbRetryProgress.setVisibility(View.VISIBLE);
+        binding.dashboard.layoutAdbConnectRow.setVisibility(View.INVISIBLE);
+        updatingRemoteSwitches = true;
+        try {
+            binding.dashboard.switchAdbWifi.setChecked(true);
+        } finally {
+            updatingRemoteSwitches = false;
+        }
         binding.dashboard.switchAdbWifi.setEnabled(false);
         binding.dashboard.btnWatchWifiWake.setEnabled(false);
         binding.dashboard.btnWatchWifiRelease.setEnabled(false);
-        attemptWakeWifiThenEnableAdb(1, 4);
-    }
 
-    private void attemptWakeWifiThenEnableAdb(int attempt, int maxAttempts) {
-        if (adbEnableCancelled || !adbEnableFlowActive) {
-            return;
+        switch (snapshot.phase) {
+            case CONNECTING_WIFI:
+                binding.dashboard.textWatchAdbEndpoint.setText(getString(
+                        R.string.remote_adb_connecting_wifi,
+                        snapshot.attempt,
+                        snapshot.maxAttempts));
+                break;
+            case ENABLING_ADB:
+                binding.dashboard.textWatchAdbEndpoint.setText(R.string.remote_adb_enabling);
+                break;
+            case WAKING_WIFI:
+            default:
+                binding.dashboard.textWatchAdbEndpoint.setText(getString(
+                        R.string.remote_adb_waking_wifi,
+                        snapshot.attempt,
+                        snapshot.maxAttempts));
+                break;
         }
-        if (watchSnapshot == null || watchSnapshot.selectedNode == null) {
-            finishEnableWatchAdbFlow(false, getString(R.string.toast_watch_not_ready));
-            return;
-        }
-        String nodeId = watchSnapshot.selectedNode.getId();
-        String targetPkg = stagedPackage != null ? stagedPackage.metadata.packageName : "";
 
-        binding.dashboard.textWatchAdbEndpoint.setText(
-                getString(R.string.remote_adb_waking_wifi, attempt, maxAttempts));
-
-        ioExecutor.execute(() -> {
-            if (adbEnableCancelled) {
-                return;
+        WatchStatus status = snapshot.latestStatus;
+        if (status != null) {
+            if (status.wifiConnected && !status.wifiIp.isEmpty()) {
+                binding.dashboard.textWatchWifiIp.setText(
+                        getString(R.string.remote_wifi_connected_ip, status.wifiIp));
+            } else if (status.wifiEnabled) {
+                binding.dashboard.textWatchWifiIp.setText(R.string.remote_wifi_connecting);
             }
-            WatchControlResult wifiRes = PhoneWearBridge.sendControlCommand(
-                    this, nodeId, WatchProtocol.CMD_ENABLE_WIFI, targetPkg);
-            if (adbEnableCancelled) {
-                return;
-            }
-            boolean wifiReady = wifiRes.status != null
-                    && wifiRes.status.wifiConnected
-                    && !wifiRes.status.wifiIp.isEmpty();
-
-            if (!wifiReady) {
-                if (attempt < maxAttempts) {
-                    runOnUiThread(() -> {
-                        if (!adbEnableCancelled && adbEnableFlowActive) {
-                            mainHandler.postDelayed(
-                                    () -> attemptWakeWifiThenEnableAdb(attempt + 1, maxAttempts),
-                                    3000L);
-                        }
-                    });
-                } else {
-                    runOnUiThread(() -> finishEnableWatchAdbFlow(
-                            false, getString(R.string.remote_adb_retry_failed)));
-                }
-                return;
-            }
-
-            runOnUiThread(() -> {
-                if (!adbEnableCancelled) {
-                    binding.dashboard.textWatchAdbEndpoint.setText(R.string.remote_adb_enabling);
-                }
-            });
-
-            nsdDiscovery.clearHost(wifiRes.status.wifiIp);
-            WatchControlResult adbRes = PhoneWearBridge.sendControlCommand(
-                    this, nodeId, WatchProtocol.CMD_ENABLE_ADB_WIFI, targetPkg);
-            if (adbEnableCancelled) {
-                return;
-            }
-
-            runOnUiThread(() -> {
-                if (adbRes.status != null && watchSnapshot != null) {
-                    watchSnapshot = new PhoneWearBridge.WatchSnapshot(
-                            watchSnapshot.connectedNodes,
-                            watchSnapshot.selectedNode,
-                            true,
-                            adbRes.status);
-                }
-                if (adbRes.success) {
-                    nsdDiscovery.refresh();
-                    if (adbRes.status != null && adbRes.status.adbWifiPort <= 0) {
-                        mainHandler.postDelayed(this::refreshWatchStatus, 2500L);
-                    }
-                    finishEnableWatchAdbFlow(true, "");
-                } else {
-                    finishEnableWatchAdbFlow(false, adbRes.errorMessage);
-                }
-            });
-        });
-    }
-
-    private void cancelEnableWatchAdbFlow(boolean userCancelled) {
-        adbEnableCancelled = true;
-        adbEnableFlowActive = false;
-        mainHandler.removeCallbacksAndMessages(null);
-        binding.dashboard.layoutAdbRetryProgress.setVisibility(View.GONE);
-        binding.dashboard.btnWatchWifiWake.setEnabled(true);
-        binding.dashboard.btnWatchWifiRelease.setEnabled(true);
-        binding.dashboard.switchAdbWifi.setEnabled(
-                watchSnapshot != null
-                        && watchSnapshot.watchStatus != null
-                        && watchSnapshot.watchStatus.hasWriteSecureSettings);
-        if (userCancelled) {
-            updatingRemoteSwitches = true;
-            try {
-                binding.dashboard.switchAdbWifi.setChecked(false);
-            } finally {
-                updatingRemoteSwitches = false;
-            }
-            if (watchSnapshot != null && watchSnapshot.selectedNode != null) {
-                String nodeId = watchSnapshot.selectedNode.getId();
-                ioExecutor.execute(() -> PhoneWearBridge.sendControlCommand(
-                        this, nodeId, WatchProtocol.CMD_DISABLE_ADB_WIFI, ""));
-            }
-            renderWatchStatus();
         }
     }
 
-    private void finishEnableWatchAdbFlow(boolean success, String errorMessage) {
-        adbEnableFlowActive = false;
-        binding.dashboard.layoutAdbRetryProgress.setVisibility(View.GONE);
-        binding.dashboard.btnWatchWifiWake.setEnabled(true);
-        binding.dashboard.btnWatchWifiRelease.setEnabled(true);
-        binding.dashboard.switchAdbWifi.setEnabled(
-                watchSnapshot != null
-                        && watchSnapshot.watchStatus != null
-                        && watchSnapshot.watchStatus.hasWriteSecureSettings);
+    @Override
+    public void onWatchAdbEnableStateChanged(WatchAdbEnableBus.Snapshot snapshot) {
+        if (snapshot.latestStatus != null && watchSnapshot != null) {
+            watchSnapshot = new PhoneWearBridge.WatchSnapshot(
+                    watchSnapshot.connectedNodes,
+                    watchSnapshot.selectedNode,
+                    true,
+                    snapshot.latestStatus);
+        }
+        applyWatchAdbEnableSnapshot(snapshot);
+    }
+
+    @Override
+    public void onWatchAdbEnableFinished(boolean success, WatchStatus finalStatus, String errorMessage) {
+        if (finalStatus != null && watchSnapshot != null) {
+            watchSnapshot = new PhoneWearBridge.WatchSnapshot(
+                    watchSnapshot.connectedNodes,
+                    watchSnapshot.selectedNode,
+                    true,
+                    finalStatus);
+        }
+        if (success) {
+            nsdDiscovery.refresh();
+            if (finalStatus == null || finalStatus.adbWifiPort <= 0) {
+                mainHandler.postDelayed(this::refreshWatchStatus, 2500L);
+            }
+        }
         renderWatchStatus();
         if (!success && errorMessage != null && !errorMessage.isEmpty()) {
             Snackbar.make(binding.getRoot(), errorMessage, Snackbar.LENGTH_LONG).show();
         }
+    }
+
+    @Override
+    public void onWatchAdbEnableCancelled() {
+        updatingRemoteSwitches = true;
+        try {
+            binding.dashboard.switchAdbWifi.setChecked(false);
+        } finally {
+            updatingRemoteSwitches = false;
+        }
+        applyWatchAdbEnableSnapshot(WatchAdbEnableBus.getInstance().getSnapshot());
+        renderWatchStatus();
+        nsdDiscovery.refresh();
+        refreshWatchStatus();
+    }
+
+    @Override
+    public void onAgentStateChanged() {
+        renderPhoneAdbCard();
+        refreshWatchStatus();
     }
 
     private void sendRemoteControl(String command) {
@@ -541,10 +638,14 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
             }
         }
 
+        final Context appCtx = getApplicationContext();
         ioExecutor.execute(() -> {
             WatchControlResult result =
-                    PhoneWearBridge.sendControlCommand(this, nodeId, command, targetPkg);
+                    PhoneWearBridge.sendControlCommand(appCtx, nodeId, command, targetPkg);
             runOnUiThread(() -> {
+                if (isDestroyed() || isFinishing()) {
+                    return;
+                }
                 binding.dashboard.btnWatchWifiWake.setEnabled(true);
                 binding.dashboard.btnWatchWifiRelease.setEnabled(true);
                 binding.dashboard.switchAdbWifi.setEnabled(true);
@@ -560,8 +661,16 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
                     nsdDiscovery.refresh();
                     if (result.status != null && result.status.adbWifiEnabled && result.status.adbWifiPort <= 0) {
                         mainHandler.postDelayed(this::refreshWatchStatus, 2500L);
+                    } else if (WatchProtocol.CMD_ENABLE_WIFI.equals(command)
+                            && result.status != null
+                            && result.status.wifiEnabled
+                            && !result.status.wifiConnected) {
+                        mainHandler.postDelayed(this::refreshWatchStatus, 3000L);
                     }
-                } else if (WatchProtocol.CMD_DISABLE_ADB_WIFI.equals(command)) {
+                } else if (WatchProtocol.CMD_DISABLE_ADB_WIFI.equals(command)
+                        || WatchProtocol.CMD_DISABLE_WIFI.equals(command)) {
+                    WatchAgentController.onManualWatchAdbDisabled(appCtx);
+                    nsdDiscovery.refresh();
                     mainHandler.postDelayed(this::refreshWatchStatus, 1500L);
                 }
                 renderWatchStatus();
@@ -658,9 +767,12 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
 
     private void renderRemoteControls(WatchStatus status) {
         binding.dashboard.layoutRemoteControls.setVisibility(View.VISIBLE);
-        if (adbEnableFlowActive) {
+        WatchAdbEnableBus.Snapshot enableSnap = WatchAdbEnableBus.getInstance().getSnapshot();
+        if (enableSnap.active) {
+            applyWatchAdbEnableSnapshot(enableSnap);
             return;
         }
+        binding.dashboard.layoutAdbRetryProgress.setVisibility(View.INVISIBLE);
 
         updatingRemoteSwitches = true;
         try {
@@ -695,16 +807,39 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
                 String endpoint = status.wifiIp + ":" + resolvedPort;
                 binding.dashboard.textWatchAdbEndpoint.setText(
                         getString(R.string.remote_adb_on_endpoint, endpoint));
-                binding.dashboard.layoutAdbConnectRow.setVisibility(View.VISIBLE);
-                binding.dashboard.textAdbConnectCmd.setText("adb connect " + endpoint);
+                renderAdbConnectPill(
+                        binding.dashboard.layoutAdbConnectRow,
+                        binding.dashboard.textAdbConnectCmd,
+                        binding.dashboard.btnCopyAdbConnect,
+                        endpoint);
             } else {
                 binding.dashboard.textWatchAdbEndpoint.setText(R.string.remote_adb_waiting_port);
-                binding.dashboard.layoutAdbConnectRow.setVisibility(View.GONE);
+                renderAdbConnectPill(
+                        binding.dashboard.layoutAdbConnectRow,
+                        binding.dashboard.textAdbConnectCmd,
+                        binding.dashboard.btnCopyAdbConnect,
+                        "");
             }
         } else {
             binding.dashboard.textWatchAdbEndpoint.setText(R.string.remote_adb_off);
-            binding.dashboard.layoutAdbConnectRow.setVisibility(View.GONE);
+            renderAdbConnectPill(
+                    binding.dashboard.layoutAdbConnectRow,
+                    binding.dashboard.textAdbConnectCmd,
+                    binding.dashboard.btnCopyAdbConnect,
+                    "");
         }
+    }
+
+    private void renderAdbConnectPill(
+            View row,
+            android.widget.TextView cmdView,
+            View copyBtn,
+            String endpoint) {
+        row.setVisibility(View.VISIBLE);
+        boolean ready = endpoint != null && !endpoint.isEmpty();
+        row.setAlpha(ready ? 1.0f : 0.45f);
+        copyBtn.setEnabled(ready);
+        cmdView.setText(ready ? ("adb connect " + endpoint) : getString(R.string.adb_connect_placeholder));
     }
 
     private void applyChipColors(com.google.android.material.chip.Chip chip, boolean granted, boolean neutral) {
@@ -747,16 +882,62 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
                 String endpoint = phoneIp + ":" + port;
                 binding.dashboard.textPhoneAdbEndpoint.setText(
                         getString(R.string.remote_adb_on_endpoint, endpoint));
-                binding.dashboard.layoutPhoneAdbConnectRow.setVisibility(View.VISIBLE);
-                binding.dashboard.textPhoneAdbConnectCmd.setText("adb connect " + endpoint);
+                renderAdbConnectPill(
+                        binding.dashboard.layoutPhoneAdbConnectRow,
+                        binding.dashboard.textPhoneAdbConnectCmd,
+                        binding.dashboard.btnCopyPhoneAdbConnect,
+                        endpoint);
             } else {
                 binding.dashboard.textPhoneAdbEndpoint.setText(R.string.remote_adb_waiting_port);
-                binding.dashboard.layoutPhoneAdbConnectRow.setVisibility(View.GONE);
+                renderAdbConnectPill(
+                        binding.dashboard.layoutPhoneAdbConnectRow,
+                        binding.dashboard.textPhoneAdbConnectCmd,
+                        binding.dashboard.btnCopyPhoneAdbConnect,
+                        "");
             }
         } else {
             binding.dashboard.textPhoneAdbEndpoint.setText(
                     phoneIp.isEmpty() ? getString(R.string.remote_adb_off) : getString(R.string.remote_wifi_connected_ip, phoneIp));
-            binding.dashboard.layoutPhoneAdbConnectRow.setVisibility(View.GONE);
+            renderAdbConnectPill(
+                    binding.dashboard.layoutPhoneAdbConnectRow,
+                    binding.dashboard.textPhoneAdbConnectCmd,
+                    binding.dashboard.btnCopyPhoneAdbConnect,
+                    "");
+        }
+
+        renderAgentControlSection(adbWifiOn);
+    }
+
+    private void renderAgentControlSection(boolean phoneAdbWifiOn) {
+        mainHandler.removeCallbacks(agentLeaseTicker);
+        WatchAgentLeaseStore.LeaseSnapshot lease = WatchAgentLeaseStore.getSnapshot(this);
+        boolean agentEnabled = lease.agentControlEnabled;
+
+        updatingAgentSwitch = true;
+        try {
+            binding.dashboard.switchAgentControl.setChecked(agentEnabled);
+        } finally {
+            updatingAgentSwitch = false;
+        }
+
+        boolean endpointReady = agentEnabled && phoneAdbWifiOn;
+        binding.dashboard.layoutAgentEndpointRow.setAlpha(endpointReady ? 1.0f : 0.45f);
+        binding.dashboard.btnCopyAgentEndpoint.setEnabled(agentEnabled);
+
+        if (!agentEnabled) {
+            binding.dashboard.textAgentControlStatus.setText(R.string.phone_agent_control_off);
+        } else if (!phoneAdbWifiOn) {
+            binding.dashboard.textAgentControlStatus.setText(R.string.phone_agent_control_waiting_adb);
+        } else if (lease.leaseActive && lease.activatedByAgent) {
+            long remSec = lease.getRemainingSeconds();
+            String formatted = String.format(java.util.Locale.US, "%d:%02d", remSec / 60L, remSec % 60L);
+            binding.dashboard.textAgentControlStatus.setText(
+                    getString(R.string.phone_agent_control_active_lease, formatted));
+            if (remSec > 0L) {
+                mainHandler.postDelayed(agentLeaseTicker, 1_000L);
+            }
+        } else {
+            binding.dashboard.textAgentControlStatus.setText(R.string.phone_agent_control_ready);
         }
     }
 
@@ -869,6 +1050,108 @@ public class MainActivity extends AppCompatActivity implements TransferStateBus.
                     refreshWatchStatus();
                 })
                 .show();
+    }
+
+    private void showReorderCardsDialog() {
+        View dialogView = getLayoutInflater().inflate(R.layout.dialog_reorder_cards, null);
+        RecyclerView recycler = dialogView.findViewById(R.id.recyclerReorderCards);
+        recycler.setLayoutManager(new LinearLayoutManager(this));
+
+        final ItemTouchHelper[] touchHelperRef = new ItemTouchHelper[1];
+        ReorderCardsAdapter adapter = new ReorderCardsAdapter(
+                cardOrderRepo.getOrder(),
+                viewHolder -> {
+                    if (touchHelperRef[0] != null) {
+                        touchHelperRef[0].startDrag(viewHolder);
+                    }
+                });
+
+        ItemTouchHelper touchHelper = new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
+            @Override
+            public boolean onMove(@NonNull RecyclerView recyclerView,
+                                  @NonNull RecyclerView.ViewHolder viewHolder,
+                                  @NonNull RecyclerView.ViewHolder target) {
+                int from = viewHolder.getBindingAdapterPosition();
+                int to = target.getBindingAdapterPosition();
+                return adapter.moveItem(from, to, false);
+            }
+
+            @Override
+            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
+            }
+
+            @Override
+            public void clearView(@NonNull RecyclerView recyclerView,
+                                  @NonNull RecyclerView.ViewHolder viewHolder) {
+                super.clearView(recyclerView, viewHolder);
+                adapter.notifyArrowStatesChanged();
+            }
+        });
+        touchHelperRef[0] = touchHelper;
+        touchHelper.attachToRecyclerView(recycler);
+        recycler.setAdapter(adapter);
+
+        AlertDialog dialog = new MaterialAlertDialogBuilder(this)
+                .setTitle(R.string.reorder_cards_title)
+                .setView(dialogView)
+                .setNeutralButton(R.string.btn_reset_order, null)
+                .setNegativeButton(R.string.btn_cancel, null)
+                .setPositiveButton(R.string.btn_save_order, (d, which) -> {
+                    cardOrderRepo.saveOrder(adapter.getOrderedIds());
+                    applyDashboardCardOrder(true);
+                    Toast.makeText(this, R.string.toast_card_order_saved, Toast.LENGTH_SHORT).show();
+                })
+                .create();
+        dialog.show();
+        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(
+                v -> adapter.setOrder(cardOrderRepo.getDefaultOrder()));
+    }
+
+    private void applyDashboardCardOrder(boolean animate) {
+        android.view.ViewGroup container = binding.dashboard.layoutDashboardContainer;
+        List<String> order = cardOrderRepo.getOrder();
+        List<View> orderedViews = new ArrayList<>(order.size());
+        for (String cardId : order) {
+            View card = resolveDashboardCardView(cardId);
+            if (card != null) {
+                orderedViews.add(card);
+            }
+        }
+        boolean alreadyOrdered = container.getChildCount() >= orderedViews.size();
+        if (alreadyOrdered) {
+            for (int i = 0; i < orderedViews.size(); i++) {
+                if (container.getChildAt(i) != orderedViews.get(i)) {
+                    alreadyOrdered = false;
+                    break;
+                }
+            }
+        }
+        if (alreadyOrdered) {
+            return;
+        }
+        if (animate) {
+            TransitionManager.beginDelayedTransition(container);
+        }
+        for (View card : orderedViews) {
+            container.removeView(card);
+        }
+        for (int i = 0; i < orderedViews.size(); i++) {
+            container.addView(orderedViews.get(i), i);
+        }
+    }
+
+    private View resolveDashboardCardView(String cardId) {
+        switch (cardId) {
+            case DashboardCardOrderRepository.CARD_PHONE_ADB:
+                return binding.dashboard.cardPhoneAdb;
+            case DashboardCardOrderRepository.CARD_WATCH_STATUS:
+                return binding.dashboard.cardWatchStatus;
+            case DashboardCardOrderRepository.CARD_PACKAGE_TRANSFER:
+                return binding.dashboard.cardPackageTransfer;
+            default:
+                return null;
+        }
     }
 
     private void reloadHistory() {

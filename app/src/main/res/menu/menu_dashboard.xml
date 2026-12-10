@@ -2,6 +2,16 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
+        android:id="@+id/action_shortcuts"
+        android:icon="@drawable/ic_shortcut_menu"
+        android:title="@string/menu_shortcuts"
+        app:showAsAction="ifRoom" />
+    <item
+        android:id="@+id/action_reorder_cards"
+        android:icon="@drawable/ic_swap_vert"
+        android:title="@string/menu_reorder_cards"
+        app:showAsAction="ifRoom" />
+    <item
         android:id="@+id/action_setup_guide"
         android:icon="@drawable/ic_adb"
         android:title="@string/menu_setup_guide"

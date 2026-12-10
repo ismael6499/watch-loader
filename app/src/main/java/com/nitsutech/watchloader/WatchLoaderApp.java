@@ -13,26 +13,34 @@ import com.google.android.material.color.DynamicColors;
 public class WatchLoaderApp extends Application {
 
     public static final String CHANNEL_TRANSFER_ID = "watchloader_transfer";
+    public static final String CHANNEL_CONTROL_ID = "watchloader_control";
 
     @Override
     public void onCreate() {
         super.onCreate();
         DynamicColors.applyToActivitiesIfAvailable(this);
-        createNotificationChannel();
+        createNotificationChannels();
     }
 
-    private void createNotificationChannel() {
+    private void createNotificationChannels() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationManager manager = getSystemService(NotificationManager.class);
             if (manager == null) {
                 return;
             }
-            NotificationChannel channel = new NotificationChannel(
+            NotificationChannel transferChannel = new NotificationChannel(
                     CHANNEL_TRANSFER_ID,
                     getString(R.string.notif_channel_transfer),
                     NotificationManager.IMPORTANCE_LOW
             );
-            manager.createNotificationChannel(channel);
+            manager.createNotificationChannel(transferChannel);
+
+            NotificationChannel controlChannel = new NotificationChannel(
+                    CHANNEL_CONTROL_ID,
+                    getString(R.string.notif_channel_control),
+                    NotificationManager.IMPORTANCE_LOW
+            );
+            manager.createNotificationChannel(controlChannel);
         }
     }
 }

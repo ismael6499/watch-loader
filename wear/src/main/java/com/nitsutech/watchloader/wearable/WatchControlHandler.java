@@ -88,7 +88,7 @@ public final class WatchControlHandler {
                     WatchWifiKeepAliveService.start(context);
                 } catch (Exception ignored) {
                 }
-                String ip = WatchWifiHelper.setPersistentWifiActive(context, true);
+                String ip = WatchWifiHelper.setPersistentWifiActive(context, true, 5_000L);
                 boolean ok = !ip.isEmpty();
                 return new WatchControlResult(
                         ok,
@@ -97,6 +97,15 @@ public final class WatchControlHandler {
             }
 
             case WatchProtocol.CMD_DISABLE_WIFI:
+                if (WatchWifiHelper.hasWriteSecureSettings(context)) {
+                    try {
+                        ContentResolver cr = context.getContentResolver();
+                        Settings.Global.putInt(cr, "adb_wifi_enabled", 0);
+                        Settings.Global.putInt(cr, Settings.Global.ADB_ENABLED, 0);
+                        WatchWifiHelper.clearCachedAdbPort();
+                    } catch (Exception ignored) {
+                    }
+                }
                 WatchWifiKeepAliveService.stop(context);
                 WatchWifiHelper.setPersistentWifiActive(context, false);
                 return new WatchControlResult(true, "", buildStatus(context, targetPkg, false));
@@ -144,9 +153,10 @@ public final class WatchControlHandler {
                     WatchWifiKeepAliveService.start(context);
                 } catch (Exception ignored) {
                 }
-                String wifiIp = WatchWifiHelper.setPersistentWifiActive(context, true);
+                String wifiIp = WatchWifiHelper.setPersistentWifiActive(context, true, 8_000L);
                 if (wifiIp.isEmpty()) {
                     WatchWifiKeepAliveService.stop(context);
+                    WatchWifiHelper.setPersistentWifiActive(context, false);
                     return new WatchControlResult(
                             false,
                             "Watch Wi-Fi could not connect yet. Wait a few seconds and retry.",
@@ -161,7 +171,9 @@ public final class WatchControlHandler {
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                 }
-                WatchWifiHelper.discoverAdbWifiPort(context, wifiIp, 3500L);
+                int discoveredPort = WatchWifiHelper.discoverAdbWifiPort(context, wifiIp, 3500L);
+                return new WatchControlResult(
+                        true, "", buildStatus(context, targetPkg, discoveredPort <= 0));
             } else {
                 Settings.Global.putInt(cr, "adb_wifi_enabled", 0);
                 Settings.Global.putInt(cr, Settings.Global.ADB_ENABLED, 0);
@@ -169,7 +181,7 @@ public final class WatchControlHandler {
                 WatchWifiKeepAliveService.stop(context);
                 WatchWifiHelper.setPersistentWifiActive(context, false);
             }
-            return new WatchControlResult(true, "", buildStatus(context, targetPkg, enable));
+            return new WatchControlResult(true, "", buildStatus(context, targetPkg, false));
         } catch (SecurityException e) {
             return new WatchControlResult(
                     false,

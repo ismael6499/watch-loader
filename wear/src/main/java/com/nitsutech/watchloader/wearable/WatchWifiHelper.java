@@ -13,6 +13,7 @@ import android.net.nsd.NsdManager;
 import android.net.nsd.NsdServiceInfo;
 import android.net.wifi.WifiManager;
 import android.os.Build;
+import android.os.SystemClock;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -38,6 +39,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public final class WatchWifiHelper {
 
     private static final AtomicInteger CACHED_ADB_PORT = new AtomicInteger(-1);
+    private static final Object PERSISTENT_LEASE_LOCK = new Object();
     private static WifiLease activePersistentLease;
 
     private WatchWifiHelper() {
@@ -47,6 +49,8 @@ public final class WatchWifiHelper {
         private final ConnectivityManager cm;
         private final ConnectivityManager.NetworkCallback callback;
         private final WifiManager.WifiLock wifiLock;
+        private final AtomicReference<String> liveIp;
+        private final CountDownLatch ipLatch;
         public final String ipAddress;
 
         WifiLease(
@@ -54,10 +58,33 @@ public final class WatchWifiHelper {
                 ConnectivityManager.NetworkCallback callback,
                 WifiManager.WifiLock wifiLock,
                 String ipAddress) {
+            this(cm, callback, wifiLock, ipAddress, new AtomicReference<>(ipAddress), new CountDownLatch(1));
+        }
+
+        WifiLease(
+                ConnectivityManager cm,
+                ConnectivityManager.NetworkCallback callback,
+                WifiManager.WifiLock wifiLock,
+                String ipAddress,
+                AtomicReference<String> liveIp,
+                CountDownLatch ipLatch) {
             this.cm = cm;
             this.callback = callback;
             this.wifiLock = wifiLock;
             this.ipAddress = ipAddress;
+            this.liveIp = liveIp;
+            this.ipLatch = ipLatch;
+        }
+
+        String getLiveIp() {
+            String ip = liveIp != null ? liveIp.get() : "";
+            return ip != null ? ip : "";
+        }
+
+        void awaitIp(long sliceMs) throws InterruptedException {
+            if (ipLatch != null) {
+                ipLatch.await(sliceMs, TimeUnit.MILLISECONDS);
+            }
         }
 
         public void release() {
@@ -209,10 +236,25 @@ public final class WatchWifiHelper {
         }
 
         if (resolvedIp.get().isEmpty()) {
-            try {
-                latch.await(timeoutMs, TimeUnit.MILLISECONDS);
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
+            long deadlineMs = SystemClock.elapsedRealtime() + Math.max(0L, timeoutMs);
+            while (resolvedIp.get().isEmpty()) {
+                long remainingMs = deadlineMs - SystemClock.elapsedRealtime();
+                if (remainingMs <= 0L) {
+                    break;
+                }
+                try {
+                    latch.await(Math.min(400L, remainingMs), TimeUnit.MILLISECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    break;
+                }
+                if (resolvedIp.get().isEmpty()) {
+                    String polled = resolveActiveWifiIpv4(appCtx);
+                    if (!polled.isEmpty()) {
+                        resolvedIp.set(polled);
+                        break;
+                    }
+                }
             }
         }
         if (resolvedIp.get().isEmpty()) {
@@ -255,10 +297,30 @@ public final class WatchWifiHelper {
                 .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
                 .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
                 .build();
-        ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback();
+        AtomicReference<String> liveIp = new AtomicReference<>(resolveActiveWifiIpv4(appCtx));
+        CountDownLatch ipLatch = new CountDownLatch(liveIp.get().isEmpty() ? 1 : 0);
+        ConnectivityManager.NetworkCallback callback = new ConnectivityManager.NetworkCallback() {
+            @Override
+            public void onAvailable(@NonNull Network network) {
+                String ip = extractIpv4(cm.getLinkProperties(network));
+                if (!ip.isEmpty()) {
+                    liveIp.set(ip);
+                    ipLatch.countDown();
+                }
+            }
+
+            @Override
+            public void onLinkPropertiesChanged(@NonNull Network network, @NonNull LinkProperties lp) {
+                String ip = extractIpv4(lp);
+                if (!ip.isEmpty()) {
+                    liveIp.set(ip);
+                    ipLatch.countDown();
+                }
+            }
+        };
         try {
             cm.requestNetwork(request, callback);
-            return new WifiLease(cm, callback, wifiLock, resolveActiveWifiIpv4(appCtx));
+            return new WifiLease(cm, callback, wifiLock, liveIp.get(), liveIp, ipLatch);
         } catch (Exception e) {
             Log.e("WatchWifiHelper", "requestNetwork failed in holdWifiNetworkAsync", e);
             if (wifiLock != null && wifiLock.isHeld()) {
@@ -268,28 +330,67 @@ public final class WatchWifiHelper {
         }
     }
 
-    public static synchronized String setPersistentWifiActive(Context context, boolean enable) {
+    public static String setPersistentWifiActive(Context context, boolean enable) {
+        return setPersistentWifiActive(context, enable, 5_000L);
+    }
+
+    public static String setPersistentWifiActive(Context context, boolean enable, long waitTimeoutMs) {
         Context appCtx = context.getApplicationContext();
-        if (enable) {
-            String currentIp = resolveActiveWifiIpv4(appCtx);
-            if (activePersistentLease == null || currentIp.isEmpty()) {
-                if (activePersistentLease != null) {
-                    activePersistentLease.release();
-                    activePersistentLease = null;
-                }
-                activePersistentLease = acquireWifiLease(appCtx, 15_000L);
-            }
-            if (activePersistentLease != null && !activePersistentLease.ipAddress.isEmpty()) {
-                return activePersistentLease.ipAddress;
-            }
-            return resolveActiveWifiIpv4(appCtx);
-        } else {
-            if (activePersistentLease != null) {
-                activePersistentLease.release();
+        if (!enable) {
+            WifiLease toRelease;
+            synchronized (PERSISTENT_LEASE_LOCK) {
+                toRelease = activePersistentLease;
                 activePersistentLease = null;
+            }
+            if (toRelease != null) {
+                toRelease.release();
             }
             return "";
         }
+
+        WifiLease lease;
+        synchronized (PERSISTENT_LEASE_LOCK) {
+            if (activePersistentLease == null) {
+                activePersistentLease = holdWifiNetworkAsync(appCtx);
+            }
+            lease = activePersistentLease;
+        }
+
+        String currentIp = resolveActiveWifiIpv4(appCtx);
+        if (!currentIp.isEmpty()) {
+            return currentIp;
+        }
+        if (lease == null) {
+            return "";
+        }
+
+        long deadlineMs = SystemClock.elapsedRealtime() + Math.max(0L, waitTimeoutMs);
+        while (true) {
+            synchronized (PERSISTENT_LEASE_LOCK) {
+                if (activePersistentLease != lease) {
+                    return "";
+                }
+            }
+            String live = lease.getLiveIp();
+            if (!live.isEmpty()) {
+                return live;
+            }
+            String polled = resolveActiveWifiIpv4(appCtx);
+            if (!polled.isEmpty()) {
+                return polled;
+            }
+            long remainingMs = deadlineMs - SystemClock.elapsedRealtime();
+            if (remainingMs <= 0L) {
+                break;
+            }
+            try {
+                lease.awaitIp(Math.min(350L, remainingMs));
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                break;
+            }
+        }
+        return resolveActiveWifiIpv4(appCtx);
     }
 
     public static int getCachedAdbPort() {

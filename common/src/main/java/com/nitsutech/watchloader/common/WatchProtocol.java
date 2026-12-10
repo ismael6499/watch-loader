@@ -57,8 +57,10 @@ public final class WatchProtocol {
             "adb shell appops set com.nitsutech.watchloader REQUEST_INSTALL_PACKAGES allow";
     public static final String ADB_GRANT_SECURE_CMD =
             "adb shell pm grant com.nitsutech.watchloader android.permission.WRITE_SECURE_SETTINGS";
+    public static final String ADB_GRANT_NOTIF_CMD =
+            "adb shell pm grant com.nitsutech.watchloader android.permission.POST_NOTIFICATIONS";
     public static final String ADB_GRANT_ALL_CMD =
-            ADB_GRANT_INSTALL_CMD + " && " + ADB_GRANT_SECURE_CMD;
+            ADB_GRANT_INSTALL_CMD + " && " + ADB_GRANT_SECURE_CMD + " && " + ADB_GRANT_NOTIF_CMD;
 
     public static final String MDNS_ADB_CONNECT_TYPE = "_adb-tls-connect._tcp.";
 

@@ -22,6 +22,7 @@ public final class PhoneNsdDiscovery {
 
     private final NsdManager nsdManager;
     private final Map<String, Integer> hostToPort = new ConcurrentHashMap<>();
+    private final Map<String, String> hostToServiceName = new ConcurrentHashMap<>();
     private final Map<String, String> serviceNameToIp = new ConcurrentHashMap<>();
     private NsdManager.DiscoveryListener discoveryListener;
     private PortListener portListener;
@@ -42,9 +43,18 @@ public final class PhoneNsdDiscovery {
         return port != null ? port : -1;
     }
 
+    public String getDiscoveredServiceName(String hostIp) {
+        if (hostIp == null || hostIp.isEmpty()) {
+            return "";
+        }
+        String name = hostToServiceName.get(hostIp);
+        return name != null ? name : "";
+    }
+
     public void clearHost(String hostIp) {
         if (hostIp != null && !hostIp.isEmpty()) {
             hostToPort.remove(hostIp);
+            hostToServiceName.remove(hostIp);
         }
     }
 
@@ -93,6 +103,7 @@ public final class PhoneNsdDiscovery {
                                 if (ip != null) {
                                     hostToPort.put(ip, port);
                                     if (info.getServiceName() != null) {
+                                        hostToServiceName.put(ip, info.getServiceName());
                                         serviceNameToIp.put(info.getServiceName(), ip);
                                     }
                                     if (portListener != null) {
@@ -112,6 +123,7 @@ public final class PhoneNsdDiscovery {
                     String ip = serviceNameToIp.remove(serviceInfo.getServiceName());
                     if (ip != null) {
                         hostToPort.remove(ip);
+                        hostToServiceName.remove(ip);
                         if (portListener != null) {
                             portListener.onAdbPortDiscovered(ip, -1);
                         }
