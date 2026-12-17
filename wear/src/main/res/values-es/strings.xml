@@ -40,4 +40,19 @@
     <string name="wear_notif_keepalive_title">Wi-Fi / ADB del reloj activo</string>
     <string name="wear_notif_keepalive_text">Manteniendo Wi-Fi despierto para envíos o ADB.</string>
     <string name="wear_btn_stop_wifi">Detener</string>
+
+    <string name="wear_phone_adb_title">ADB Wi-Fi del celular</string>
+    <string name="wear_phone_adb_checking">Comprobando celular…</string>
+    <string name="wear_phone_adb_disconnected">Celular desconectado</string>
+    <string name="wear_phone_adb_unreachable">Sin respuesta del celular</string>
+    <string name="wear_phone_adb_perm_missing">Falta WRITE_SECURE_SETTINGS en celular</string>
+    <string name="wear_phone_adb_on_endpoint">Activo · %1$s:%2$d</string>
+    <string name="wear_phone_adb_on_waiting_port">Activo · %1$s (esperando puerto…)</string>
+    <string name="wear_phone_adb_on_no_wifi">Activo · Wi-Fi del cel apagado</string>
+    <string name="wear_phone_adb_off_wifi">Apagado · Wi-Fi %1$s</string>
+    <string name="wear_phone_adb_off_no_wifi">Apagado · Wi-Fi del cel apagado</string>
+    <string name="wear_phone_adb_turn_on">Activar ADB del cel</string>
+    <string name="wear_phone_adb_turn_off">Desactivar ADB del cel</string>
+    <string name="wear_phone_adb_working">Actualizando…</string>
+    <string name="wear_phone_adb_refresh">Actualizar</string>
 </resources>

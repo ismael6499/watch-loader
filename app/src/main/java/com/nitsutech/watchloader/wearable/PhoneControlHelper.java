@@ -12,12 +12,22 @@ import android.net.LinkAddress;
 import android.net.LinkProperties;
 import android.net.Network;
 import android.net.NetworkCapabilities;
+import android.net.nsd.NsdManager;
+import android.net.nsd.NsdServiceInfo;
+import android.os.Build;
 import android.provider.Settings;
 
 import androidx.core.content.ContextCompat;
 
+import com.nitsutech.watchloader.agent.WatchAgentBus;
+import com.nitsutech.watchloader.common.PhoneAdbStatus;
+import com.nitsutech.watchloader.common.WatchProtocol;
+
 import java.net.Inet4Address;
 import java.net.InetAddress;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicInteger;
 
 /**
  * Local phone Wi-Fi IP, ADB Wi-Fi toggle, and Wireless Debugging shortcut helpers.
@@ -30,6 +40,10 @@ public final class PhoneControlHelper {
     public static boolean hasWriteSecureSettings(Context context) {
         return ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_SECURE_SETTINGS)
                 == PackageManager.PERMISSION_GRANTED;
+    }
+
+    public static boolean isAdbEnabled(Context context) {
+        return Settings.Global.getInt(context.getContentResolver(), Settings.Global.ADB_ENABLED, 0) == 1;
     }
 
     public static boolean isAdbWifiEnabled(Context context) {
@@ -108,5 +122,129 @@ public final class PhoneControlHelper {
         } catch (Exception ignored) {
         }
         return false;
+    }
+
+    @SuppressWarnings("deprecation")
+    public static int discoverAdbWifiPort(Context context, String expectedHostIp, long timeoutMs) {
+        if (expectedHostIp == null || expectedHostIp.isEmpty()) {
+            return -1;
+        }
+        NsdManager nsdManager = context.getApplicationContext().getSystemService(NsdManager.class);
+        if (nsdManager == null) {
+            return -1;
+        }
+        CountDownLatch latch = new CountDownLatch(1);
+        AtomicInteger foundPort = new AtomicInteger(-1);
+
+        NsdManager.DiscoveryListener discoveryListener = new NsdManager.DiscoveryListener() {
+            @Override
+            public void onStartDiscoveryFailed(String serviceType, int errorCode) {
+                latch.countDown();
+            }
+
+            @Override
+            public void onStopDiscoveryFailed(String serviceType, int errorCode) {
+            }
+
+            @Override
+            public void onDiscoveryStarted(String serviceType) {
+            }
+
+            @Override
+            public void onDiscoveryStopped(String serviceType) {
+            }
+
+            @Override
+            public void onServiceFound(NsdServiceInfo serviceInfo) {
+                try {
+                    nsdManager.resolveService(serviceInfo, new NsdManager.ResolveListener() {
+                        @Override
+                        public void onResolveFailed(NsdServiceInfo info, int errorCode) {
+                        }
+
+                        @Override
+                        public void onServiceResolved(NsdServiceInfo info) {
+                            InetAddress host = info.getHost();
+                            String hostIp = host != null ? host.getHostAddress() : "";
+                            int port = info.getPort();
+                            if (port > 0 && expectedHostIp.equals(hostIp)) {
+                                foundPort.set(port);
+                                latch.countDown();
+                            }
+                        }
+                    });
+                } catch (Exception ignored) {
+                }
+            }
+
+            @Override
+            public void onServiceLost(NsdServiceInfo serviceInfo) {
+            }
+        };
+
+        try {
+            nsdManager.discoverServices(
+                    WatchProtocol.MDNS_ADB_CONNECT_TYPE,
+                    NsdManager.PROTOCOL_DNS_SD,
+                    discoveryListener);
+            latch.await(timeoutMs, TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
+            if (e instanceof InterruptedException) {
+                Thread.currentThread().interrupt();
+            }
+        } finally {
+            try {
+                nsdManager.stopServiceDiscovery(discoveryListener);
+            } catch (Exception ignored) {
+            }
+        }
+        return foundPort.get();
+    }
+
+    public static PhoneAdbStatus buildPhoneAdbStatus(
+            Context context,
+            boolean success,
+            String errorMessage,
+            long mdnsProbeMs) {
+        boolean hasSecure = hasWriteSecureSettings(context);
+        String wifiIp = resolveActiveWifiIpv4(context);
+        boolean wifiConnected = !wifiIp.isEmpty();
+        boolean adbEnabled = isAdbEnabled(context);
+        boolean adbWifiEnabled = isAdbWifiEnabled(context);
+        int adbPort = -1;
+        if (adbWifiEnabled && wifiConnected && mdnsProbeMs > 0L) {
+            adbPort = discoverAdbWifiPort(context, wifiIp, mdnsProbeMs);
+        }
+        return new PhoneAdbStatus(
+                success,
+                errorMessage,
+                Build.MODEL,
+                hasSecure,
+                wifiConnected,
+                wifiIp,
+                adbEnabled,
+                adbWifiEnabled,
+                adbPort
+        );
+    }
+
+    public static PhoneAdbStatus handleRemoteAdbCommand(Context context, String command) {
+        if (WatchProtocol.CMD_ENABLE_ADB_WIFI.equals(command)) {
+            String err = setAdbWifiEnabled(context, true);
+            WatchAgentBus.getInstance().notifyChanged();
+            if (!err.isEmpty()) {
+                return buildPhoneAdbStatus(context, false, err, 0L);
+            }
+            return buildPhoneAdbStatus(context, true, "", 2200L);
+        }
+        if (WatchProtocol.CMD_DISABLE_ADB_WIFI.equals(command)) {
+            String err = setAdbWifiEnabled(context, false);
+            WatchAgentBus.getInstance().notifyChanged();
+            if (!err.isEmpty()) {
+                return buildPhoneAdbStatus(context, false, err, 0L);
+            }
+            return buildPhoneAdbStatus(context, true, "", 0L);
+        }
+        return buildPhoneAdbStatus(context, false, "Unsupported command: " + command, 0L);
     }
 }

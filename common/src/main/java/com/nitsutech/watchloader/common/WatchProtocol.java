@@ -17,6 +17,8 @@ public final class WatchProtocol {
 
     public static final String PATH_STATUS_REQUEST = "/watchloader/status";
     public static final String PATH_CONTROL_REQUEST = "/watchloader/control";
+    public static final String PATH_PHONE_STATUS_REQUEST = "/watchloader/phone/status";
+    public static final String PATH_PHONE_CONTROL_REQUEST = "/watchloader/phone/control";
     public static final String PATH_WIFI_PREPARE = "/watchloader/wifi/prepare";
     public static final String PATH_WIFI_CANCEL = "/watchloader/wifi/cancel";
     public static final String PATH_TRANSFER_CANCEL = "/watchloader/cancel";

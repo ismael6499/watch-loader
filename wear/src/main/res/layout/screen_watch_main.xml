@@ -178,6 +178,60 @@
             android:textSize="11sp"
             android:visibility="gone" />
 
+        <!-- Phone ADB Wi-Fi remote control card -->
+        <LinearLayout
+            android:id="@+id/layoutPhoneAdbCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@drawable/bg_wear_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:text="@string/wear_phone_adb_title"
+                android:textColor="@color/wear_text_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/textPhoneAdbStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:gravity="center"
+                android:text="@string/wear_phone_adb_checking"
+                android:textColor="@color/wear_text_secondary"
+                android:textSize="10sp" />
+
+            <Button
+                android:id="@+id/btnTogglePhoneAdb"
+                android:layout_width="match_parent"
+                android:layout_height="36dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_wear_button_primary"
+                android:text="@string/wear_phone_adb_turn_on"
+                android:textAllCaps="false"
+                android:textColor="@color/wear_on_primary"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+
+            <Button
+                android:id="@+id/btnRefreshPhoneAdb"
+                android:layout_width="match_parent"
+                android:layout_height="32dp"
+                android:layout_marginTop="5dp"
+                android:background="@drawable/bg_wear_button_secondary"
+                android:text="@string/wear_phone_adb_refresh"
+                android:textAllCaps="false"
+                android:textColor="@color/wear_text_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
         <Button
             android:id="@+id/btnShowSetupAlways"
             android:layout_width="match_parent"

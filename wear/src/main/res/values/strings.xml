@@ -40,4 +40,19 @@
     <string name="wear_notif_keepalive_title">Watch Wi-Fi / ADB active</string>
     <string name="wear_notif_keepalive_text">Keeping Wi-Fi awake for transfers or ADB.</string>
     <string name="wear_btn_stop_wifi">Stop</string>
+
+    <string name="wear_phone_adb_title">Phone ADB Wi-Fi</string>
+    <string name="wear_phone_adb_checking">Checking phone…</string>
+    <string name="wear_phone_adb_disconnected">Phone not connected</string>
+    <string name="wear_phone_adb_unreachable">Phone app unreachable</string>
+    <string name="wear_phone_adb_perm_missing">Missing WRITE_SECURE_SETTINGS on phone</string>
+    <string name="wear_phone_adb_on_endpoint">Active · %1$s:%2$d</string>
+    <string name="wear_phone_adb_on_waiting_port">Active · %1$s (waiting port…)</string>
+    <string name="wear_phone_adb_on_no_wifi">Active · Phone Wi-Fi off</string>
+    <string name="wear_phone_adb_off_wifi">Off · Wi-Fi %1$s</string>
+    <string name="wear_phone_adb_off_no_wifi">Off · Phone Wi-Fi off</string>
+    <string name="wear_phone_adb_turn_on">Enable Phone ADB</string>
+    <string name="wear_phone_adb_turn_off">Disable Phone ADB</string>
+    <string name="wear_phone_adb_working">Updating…</string>
+    <string name="wear_phone_adb_refresh">Refresh</string>
 </resources>

@@ -28,7 +28,7 @@
 - **Material 3 Dynamic UI & History**: System-adaptive light/dark Material 3 theme, persistent installation history with detailed `PackageInstaller` error diagnostics, and full English/Spanish localization.
 
 ### ⌚ Wear OS Companion (`:wear`)
-- **Dark OLED UI**: Round/square-safe Wear OS layout with live permission checks, transfer progress, and back-stack navigation.
+- **Dark OLED UI**: Round/square-safe Wear OS layout with live permission checks, transfer progress, pending confirmation prompt, and a **Phone ADB Wi-Fi** remote card to check and toggle ADB Wi-Fi on the phone directly from the watch.
 - **Smart Split Filtering & `PackageInstaller.Session`**: Filters `.apks`/`.zip` splits by watch ABI (`Build.SUPPORTED_ABIS`) and display density, launches the native confirmation dialog in foreground (or a high-priority notification in background), reports results back to the phone, and wipes temporary APK files immediately after install, failure, or cancellation.
 
 ---
@@ -43,6 +43,7 @@ watch-loader/
 │       ├── TransferMetadata.java
 │       ├── WatchStatus.java
 │       ├── WatchControlResult.java
+│       ├── PhoneAdbStatus.java
 │       ├── WifiPrepareResponse.java
 │       └── InstallProgress.java / InstallResult.java
 ├── app/                         # Android Phone module (API 26+)

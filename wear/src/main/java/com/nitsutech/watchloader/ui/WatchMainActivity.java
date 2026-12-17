@@ -17,12 +17,14 @@ import androidx.core.content.ContextCompat;
 import com.nitsutech.watchloader.R;
 import com.nitsutech.watchloader.common.FormatUtils;
 import com.nitsutech.watchloader.common.InstallResult;
+import com.nitsutech.watchloader.common.PhoneAdbStatus;
 import com.nitsutech.watchloader.common.WatchProtocol;
 import com.nitsutech.watchloader.common.WatchStatus;
 import com.nitsutech.watchloader.databinding.ActivityWatchMainBinding;
 import com.nitsutech.watchloader.wearable.WatchControlHandler;
 import com.nitsutech.watchloader.wearable.WatchStateBus;
 import com.nitsutech.watchloader.wearable.WatchTransferService;
+import com.nitsutech.watchloader.wearable.WatchWearMessenger;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
@@ -45,8 +47,12 @@ public class WatchMainActivity extends AppCompatActivity implements WatchStateBu
 
     private ActivityWatchMainBinding binding;
     private final ExecutorService statusExecutor = Executors.newSingleThreadExecutor();
+    private final ExecutorService phoneRpcExecutor = Executors.newSingleThreadExecutor();
     private final Deque<Screen> navStack = new ArrayDeque<>();
     private Intent lastAutoLaunchedConfirmIntent;
+    private PhoneAdbStatus lastPhoneAdbStatus;
+    private boolean lastPhoneConnected = true;
+    private boolean phoneAdbBusy = false;
     private final ActivityResultLauncher<String> notificationPermissionLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestPermission(), ignored -> {
             });
@@ -88,6 +94,8 @@ public class WatchMainActivity extends AppCompatActivity implements WatchStateBu
         });
         binding.mainScreen.btnWearCancel.setOnClickListener(
                 v -> WatchTransferService.cancelAllActive(this, null));
+        binding.mainScreen.btnTogglePhoneAdb.setOnClickListener(v -> togglePhoneAdb());
+        binding.mainScreen.btnRefreshPhoneAdb.setOnClickListener(v -> refreshPhoneAdbStatus());
 
         binding.setupScreen.textWatchAdbCmd.setText(WatchProtocol.ADB_GRANT_ALL_CMD);
         binding.setupScreen.btnSetupOpenDebug.setOnClickListener(
@@ -130,6 +138,7 @@ public class WatchMainActivity extends AppCompatActivity implements WatchStateBu
         WatchStateBus.getInstance().setUiInForeground(true);
         WatchStateBus.getInstance().addListener(this);
         refreshPermissionBanner();
+        refreshPhoneAdbStatus();
     }
 
     @Override
@@ -186,7 +195,132 @@ public class WatchMainActivity extends AppCompatActivity implements WatchStateBu
     @Override
     protected void onDestroy() {
         statusExecutor.shutdownNow();
+        phoneRpcExecutor.shutdownNow();
         super.onDestroy();
+    }
+
+    private void refreshPhoneAdbStatus() {
+        if (phoneAdbBusy) {
+            return;
+        }
+        phoneAdbBusy = true;
+        renderPhoneAdbCard(true);
+        phoneRpcExecutor.execute(() -> {
+            WatchWearMessenger.PhoneRpcResult res = WatchWearMessenger.queryPhoneAdbStatus(this);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                phoneAdbBusy = false;
+                lastPhoneConnected = res.phoneConnected;
+                if (res.status != null) {
+                    lastPhoneAdbStatus = res.status;
+                } else {
+                    lastPhoneAdbStatus = null;
+                }
+                renderPhoneAdbCard(false);
+            });
+        });
+    }
+
+    private void togglePhoneAdb() {
+        if (phoneAdbBusy) {
+            return;
+        }
+        boolean currentlyOn = lastPhoneAdbStatus != null && lastPhoneAdbStatus.adbWifiEnabled;
+        String command = currentlyOn
+                ? WatchProtocol.CMD_DISABLE_ADB_WIFI
+                : WatchProtocol.CMD_ENABLE_ADB_WIFI;
+        phoneAdbBusy = true;
+        renderPhoneAdbCard(true);
+        phoneRpcExecutor.execute(() -> {
+            WatchWearMessenger.PhoneRpcResult res = WatchWearMessenger.sendPhoneAdbCommand(this, command);
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                phoneAdbBusy = false;
+                lastPhoneConnected = res.phoneConnected;
+                if (res.status != null) {
+                    lastPhoneAdbStatus = res.status;
+                }
+                renderPhoneAdbCard(false);
+            });
+        });
+    }
+
+    private void renderPhoneAdbCard(boolean loading) {
+        if (loading) {
+            binding.mainScreen.btnTogglePhoneAdb.setEnabled(false);
+            binding.mainScreen.btnRefreshPhoneAdb.setEnabled(false);
+            binding.mainScreen.btnTogglePhoneAdb.setText(R.string.wear_phone_adb_working);
+            if (lastPhoneAdbStatus == null) {
+                binding.mainScreen.textPhoneAdbStatus.setText(R.string.wear_phone_adb_checking);
+                binding.mainScreen.textPhoneAdbStatus.setTextColor(
+                        ContextCompat.getColor(this, R.color.wear_text_secondary));
+            }
+            return;
+        }
+
+        binding.mainScreen.btnRefreshPhoneAdb.setEnabled(true);
+        if (!lastPhoneConnected) {
+            binding.mainScreen.textPhoneAdbStatus.setText(R.string.wear_phone_adb_disconnected);
+            binding.mainScreen.textPhoneAdbStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.wear_warning));
+            binding.mainScreen.btnTogglePhoneAdb.setEnabled(false);
+            binding.mainScreen.btnTogglePhoneAdb.setText(R.string.wear_phone_adb_turn_on);
+            return;
+        }
+
+        if (lastPhoneAdbStatus == null) {
+            binding.mainScreen.textPhoneAdbStatus.setText(R.string.wear_phone_adb_unreachable);
+            binding.mainScreen.textPhoneAdbStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.wear_error));
+            binding.mainScreen.btnTogglePhoneAdb.setEnabled(false);
+            binding.mainScreen.btnTogglePhoneAdb.setText(R.string.wear_phone_adb_turn_on);
+            return;
+        }
+
+        if (!lastPhoneAdbStatus.hasWriteSecureSettings) {
+            binding.mainScreen.textPhoneAdbStatus.setText(R.string.wear_phone_adb_perm_missing);
+            binding.mainScreen.textPhoneAdbStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.wear_warning));
+            binding.mainScreen.btnTogglePhoneAdb.setEnabled(false);
+            binding.mainScreen.btnTogglePhoneAdb.setText(R.string.wear_phone_adb_turn_on);
+            return;
+        }
+
+        binding.mainScreen.btnTogglePhoneAdb.setEnabled(true);
+        if (lastPhoneAdbStatus.adbWifiEnabled) {
+            binding.mainScreen.btnTogglePhoneAdb.setText(R.string.wear_phone_adb_turn_off);
+            binding.mainScreen.textPhoneAdbStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.wear_success));
+            if (lastPhoneAdbStatus.wifiConnected && lastPhoneAdbStatus.adbWifiPort > 0) {
+                binding.mainScreen.textPhoneAdbStatus.setText(getString(
+                        R.string.wear_phone_adb_on_endpoint,
+                        lastPhoneAdbStatus.wifiIp,
+                        lastPhoneAdbStatus.adbWifiPort));
+            } else if (lastPhoneAdbStatus.wifiConnected) {
+                binding.mainScreen.textPhoneAdbStatus.setText(getString(
+                        R.string.wear_phone_adb_on_waiting_port,
+                        lastPhoneAdbStatus.wifiIp));
+            } else {
+                binding.mainScreen.textPhoneAdbStatus.setText(R.string.wear_phone_adb_on_no_wifi);
+                binding.mainScreen.textPhoneAdbStatus.setTextColor(
+                        ContextCompat.getColor(this, R.color.wear_warning));
+            }
+        } else {
+            binding.mainScreen.btnTogglePhoneAdb.setText(R.string.wear_phone_adb_turn_on);
+            binding.mainScreen.textPhoneAdbStatus.setTextColor(
+                    ContextCompat.getColor(this, R.color.wear_text_secondary));
+            if (lastPhoneAdbStatus.wifiConnected) {
+                binding.mainScreen.textPhoneAdbStatus.setText(getString(
+                        R.string.wear_phone_adb_off_wifi,
+                        lastPhoneAdbStatus.wifiIp));
+            } else {
+                binding.mainScreen.textPhoneAdbStatus.setText(R.string.wear_phone_adb_off_no_wifi);
+            }
+        }
     }
 
     private void handleConfirmLaunch(Intent intent) {
